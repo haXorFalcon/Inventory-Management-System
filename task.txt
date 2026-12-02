@@ -1,0 +1,8 @@
+9 december : presentation
+11 : submission
+
+task:
+
+transcations, reports, suppliers 
+stock in, stock out
+update product view by supplier id.
