@@ -26,11 +26,23 @@ static void test_tc01_auth(void)
     UserRole role = ROLE_NONE;
     assert(authVerifyCredentials("admin", "admin123", &role) == 1);
     assert(role == ROLE_ADMIN);
+    assert(authVerifyCredentials("admin2", "admin456", &role) == 1);
+    assert(role == ROLE_ADMIN);
+    assert(authVerifyCredentials("superadmin", "super123", &role) == 1);
+    assert(role == ROLE_ADMIN);
 
     assert(authVerifyCredentials("staff", "staff123", &role) == 1);
     assert(role == ROLE_STAFF);
+    assert(authVerifyCredentials("staff1", "staff111", &role) == 1);
+    assert(role == ROLE_STAFF);
+    assert(authVerifyCredentials("staff2", "staff222", &role) == 1);
+    assert(role == ROLE_STAFF);
 
     assert(authVerifyCredentials("manager", "manager123", &role) == 1);
+    assert(role == ROLE_MANAGEMENT);
+    assert(authVerifyCredentials("manager1", "mgr111", &role) == 1);
+    assert(role == ROLE_MANAGEMENT);
+    assert(authVerifyCredentials("manager2", "mgr222", &role) == 1);
     assert(role == ROLE_MANAGEMENT);
 
     assert(authVerifyCredentials("admin", "wrong", &role) == 0);

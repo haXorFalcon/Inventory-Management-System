@@ -11,9 +11,18 @@ typedef struct {
 } UserAccount;
 
 static const UserAccount ACCOUNTS[] = {
-    {"admin",   "admin123",   ROLE_ADMIN},
-    {"staff",   "staff123",   ROLE_STAFF},
-    {"manager", "manager123", ROLE_MANAGEMENT}
+    /* Administrators */
+    {"admin",      "admin123",   ROLE_ADMIN},
+    {"admin2",     "admin456",   ROLE_ADMIN},
+    {"admin3",     "admin789",   ROLE_ADMIN},
+    /* Store Staff */
+    {"staff",      "staff123",   ROLE_STAFF},
+    {"staff2",     "staff456",   ROLE_STAFF},
+    {"staff3",     "staff789",   ROLE_STAFF},
+    /* Management */
+    {"manager",    "manager123", ROLE_MANAGEMENT},
+    {"manager2",   "manager456", ROLE_MANAGEMENT},
+    {"manager3",   "manager789", ROLE_MANAGEMENT}
 };
 
 static const int ACCOUNT_COUNT = (int)(sizeof(ACCOUNTS) / sizeof(ACCOUNTS[0]));
@@ -53,10 +62,10 @@ UserRole authLogin(void)
     for (int attempt = 1; attempt <= 3; attempt++) {
         uiClear();
         uiPrintBanner("INVENTORY MANAGEMENT SYSTEM",
-                      "SE 133 Capstone Project | Group 02");
+                      "Console Stock, Supplier & Transaction Control");
         uiPrintSectionHeader("SYSTEM LOGIN");
 
-        printf("  Roles: admin (admin123) | staff (staff123) | manager (manager123)\n");
+        printf("  Demo: admin/admin123 | staff/staff123 | manager/manager123\n");
         uiPrintDivider(62);
         printf("  Attempt %d of 3\n\n", attempt);
 

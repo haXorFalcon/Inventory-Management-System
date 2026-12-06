@@ -17,9 +17,9 @@ A console-based Inventory Management System developed in standard C (C99) for **
 
 | Role | Username | Password | Access |
 | --- | --- | --- | --- |
-| Administrator | `admin` | `admin123` | Full access |
-| Store Staff | `staff` | `staff123` | View, Search, Stock Out |
-| Management | `manager` | `manager123` | View, Search, Reports |
+| Administrator | `admin` / `admin2` / `superadmin` | `admin123` / `admin456` / `super123` | Full access |
+| Store Staff | `staff` / `staff1` / `staff2` | `staff123` / `staff111` / `staff222` | View, Search, Stock Out |
+| Management | `manager` / `manager1` / `manager2` | `manager123` / `mgr111` / `mgr222` | View, Search, Reports |
 
 ## Project Structure
 
