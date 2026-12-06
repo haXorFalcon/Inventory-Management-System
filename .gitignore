@@ -1,0 +1,15 @@
+# Compiled binaries & object files
+*.exe
+*.o
+*.out
+ims
+test_ims
+
+# Runtime binary data files
+data/
+*.dat
+
+# IDE / Editor settings
+.vscode/
+.idea/
+*.swp
