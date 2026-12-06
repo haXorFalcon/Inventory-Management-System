@@ -6,9 +6,17 @@
 #include <stdio.h>
 #include <string.h>
 
+/* Copy a string safely without overflowing the destination buffer */
+static void copyText(char *dest, const char *src, int maxSize)
+{
+    strncpy(dest, src, (size_t)(maxSize - 1));
+    dest[maxSize - 1] = '\0';
+}
+
+/* Return the array index of a product by ID, or -1 if not found */
 int productFindIndexById(const InventoryState *state, int id)
 {
-    if (state == NULL || state->products == NULL) return -1;
+    if (state == NULL) return -1;
     for (int i = 0; i < state->productCount; i++) {
         if (state->products[i].id == id) {
             return i;
@@ -17,6 +25,7 @@ int productFindIndexById(const InventoryState *state, int id)
     return -1;
 }
 
+/* Validate and add a new product, then save to products.dat (returns 0 on success) */
 int productAdd(InventoryState *state, const Product *p)
 {
     if (state == NULL || p == NULL) return -1;
@@ -35,6 +44,7 @@ int productAdd(InventoryState *state, const Product *p)
     return 0;
 }
 
+/* Update an existing product's fields (except ID) and save to products.dat */
 int productUpdate(InventoryState *state, int id, const char *newName,
                   int newQty, float newPurchase, float newSelling, int newSupplierId)
 {
@@ -43,41 +53,31 @@ int productUpdate(InventoryState *state, int id, const char *newName,
     if (newName == NULL || newName[0] == '\0') return -2;
     if (newQty < 0 || newPurchase <= 0.0f || newSelling <= 0.0f) return -3;
 
-    Product backup = state->products[idx];
     Product *p = &state->products[idx];
-
-    strncpy(p->name, newName, sizeof(p->name) - 1);
-    p->name[sizeof(p->name) - 1] = '\0';
+    copyText(p->name, newName, (int)sizeof(p->name));
     p->quantity = newQty;
     p->purchasePrice = newPurchase;
     p->sellingPrice = newSelling;
     p->supplierId = newSupplierId;
 
     if (!storageSaveProducts(state)) {
-        state->products[idx] = backup;
         return -4;
     }
     return 0;
 }
 
+/* Delete a product by ID (shifts remaining items left) and save to products.dat */
 int productDelete(InventoryState *state, int id)
 {
     int idx = productFindIndexById(state, id);
     if (idx == -1) return -1;
 
-    Product backup = state->products[idx];
     for (int i = idx; i < state->productCount - 1; i++) {
         state->products[i] = state->products[i + 1];
     }
     state->productCount--;
 
     if (!storageSaveProducts(state)) {
-        /* Restore on write failure */
-        for (int i = state->productCount; i > idx; i--) {
-            state->products[i] = state->products[i - 1];
-        }
-        state->products[idx] = backup;
-        state->productCount++;
         return -2;
     }
     return 0;
@@ -197,12 +197,10 @@ void productsUpdateFlow(InventoryState *state)
     float newSell = cur.sellingPrice;
     int newSupp = cur.supplierId;
 
-    strncpy(newName, cur.name, sizeof(newName) - 1);
-    newName[sizeof(newName) - 1] = '\0';
+    copyText(newName, cur.name, (int)sizeof(newName));
 
     if (uiReadLine("New Name          : ", buf, sizeof(buf)) && buf[0] != '\0') {
-        strncpy(newName, buf, sizeof(newName) - 1);
-        newName[sizeof(newName) - 1] = '\0';
+        copyText(newName, buf, (int)sizeof(newName));
     }
 
     while (uiReadLine("New Quantity      : ", buf, sizeof(buf)) && buf[0] != '\0') {

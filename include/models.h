@@ -47,10 +47,11 @@ typedef enum {
     ROLE_MANAGEMENT = 3
 } UserRole;
 
+/* Main application state holding all loaded records in memory */
 typedef struct {
-    Product *products;
+    Product products[MAX_PRODUCTS];
     int productCount;
-    Supplier *suppliers;
+    Supplier suppliers[MAX_SUPPLIERS];
     int supplierCount;
     int nextTransId;
 } InventoryState;

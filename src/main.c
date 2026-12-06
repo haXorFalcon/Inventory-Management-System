@@ -47,20 +47,23 @@ static void denyAccess(const char *requiredRole)
 
 int main(void)
 {
+    /* 1. Set up terminal colors/UTF-8 and load saved data files */
     uiInit();
 
-    InventoryState state;
+    static InventoryState state;
     if (!storageInit(&state)) {
         uiError("Failed to initialize storage in data/ directory.");
         return 1;
     }
 
+    /* 2. Ask user to log in (exits after 3 failed attempts) */
     UserRole role = authLogin();
     if (role == ROLE_NONE) {
         storageFree(&state);
         return 1;
     }
 
+    /* 3. Run the main menu loop until the user chooses Exit */
     int running = 1;
     while (running) {
         printMainMenu(role, &state);

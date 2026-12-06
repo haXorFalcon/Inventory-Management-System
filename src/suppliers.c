@@ -5,9 +5,17 @@
 #include <stdio.h>
 #include <string.h>
 
+/* Copy a string safely without overflowing the destination buffer */
+static void copyText(char *dest, const char *src, int maxSize)
+{
+    strncpy(dest, src, (size_t)(maxSize - 1));
+    dest[maxSize - 1] = '\0';
+}
+
+/* Return the array index of a supplier by ID, or -1 if not found */
 int supplierFindIndexById(const InventoryState *state, int id)
 {
-    if (state == NULL || state->suppliers == NULL) return -1;
+    if (state == NULL) return -1;
     for (int i = 0; i < state->supplierCount; i++) {
         if (state->suppliers[i].id == id) {
             return i;
@@ -16,6 +24,7 @@ int supplierFindIndexById(const InventoryState *state, int id)
     return -1;
 }
 
+/* Validate and add a new supplier, then save to suppliers.dat */
 int supplierAdd(InventoryState *state, const Supplier *s)
 {
     if (state == NULL || s == NULL) return -1;
@@ -33,6 +42,7 @@ int supplierAdd(InventoryState *state, const Supplier *s)
     return 0;
 }
 
+/* Update an existing supplier's fields and save to suppliers.dat */
 int supplierUpdate(InventoryState *state, int id, const char *name,
                    const char *phone, const char *email, const char *address)
 {
@@ -40,53 +50,34 @@ int supplierUpdate(InventoryState *state, int id, const char *name,
     if (idx == -1) return -1;
     if (name == NULL || name[0] == '\0') return -2;
 
-    Supplier backup = state->suppliers[idx];
     Supplier *s = &state->suppliers[idx];
-
-    strncpy(s->name, name, sizeof(s->name) - 1);
-    s->name[sizeof(s->name) - 1] = '\0';
-
-    if (phone != NULL) {
-        strncpy(s->phone, phone, sizeof(s->phone) - 1);
-        s->phone[sizeof(s->phone) - 1] = '\0';
-    }
-    if (email != NULL) {
-        strncpy(s->email, email, sizeof(s->email) - 1);
-        s->email[sizeof(s->email) - 1] = '\0';
-    }
-    if (address != NULL) {
-        strncpy(s->address, address, sizeof(s->address) - 1);
-        s->address[sizeof(s->address) - 1] = '\0';
-    }
+    copyText(s->name, name, (int)sizeof(s->name));
+    if (phone != NULL)   copyText(s->phone, phone, (int)sizeof(s->phone));
+    if (email != NULL)   copyText(s->email, email, (int)sizeof(s->email));
+    if (address != NULL) copyText(s->address, address, (int)sizeof(s->address));
 
     if (!storageSaveSuppliers(state)) {
-        state->suppliers[idx] = backup;
         return -3;
     }
     return 0;
 }
 
+/* Delete a supplier by ID and unlink any products referencing it */
 int supplierDelete(InventoryState *state, int id)
 {
     int idx = supplierFindIndexById(state, id);
     if (idx == -1) return -1;
 
-    Supplier backup = state->suppliers[idx];
     for (int i = idx; i < state->supplierCount - 1; i++) {
         state->suppliers[i] = state->suppliers[i + 1];
     }
     state->supplierCount--;
 
     if (!storageSaveSuppliers(state)) {
-        for (int i = state->supplierCount; i > idx; i--) {
-            state->suppliers[i] = state->suppliers[i - 1];
-        }
-        state->suppliers[idx] = backup;
-        state->supplierCount++;
         return -2;
     }
 
-    /* Unlink any products referencing this supplier */
+    /* Reset supplierId to 0 for any products linked to the deleted supplier */
     int productsModified = 0;
     for (int i = 0; i < state->productCount; i++) {
         if (state->products[i].supplierId == id) {
@@ -187,26 +178,22 @@ void suppliersUpdateFlow(InventoryState *state)
     char buf[100];
     char name[50], phone[20], email[50], address[100];
 
-    strncpy(name, cur.name, sizeof(name) - 1);       name[sizeof(name) - 1] = '\0';
-    strncpy(phone, cur.phone, sizeof(phone) - 1);    phone[sizeof(phone) - 1] = '\0';
-    strncpy(email, cur.email, sizeof(email) - 1);    email[sizeof(email) - 1] = '\0';
-    strncpy(address, cur.address, sizeof(address) - 1); address[sizeof(address) - 1] = '\0';
+    copyText(name, cur.name, (int)sizeof(name));
+    copyText(phone, cur.phone, (int)sizeof(phone));
+    copyText(email, cur.email, (int)sizeof(email));
+    copyText(address, cur.address, (int)sizeof(address));
 
     if (uiReadLine("New Name   : ", buf, sizeof(buf)) && buf[0] != '\0') {
-        strncpy(name, buf, sizeof(name) - 1);
-        name[sizeof(name) - 1] = '\0';
+        copyText(name, buf, (int)sizeof(name));
     }
     if (uiReadLine("New Phone  : ", buf, sizeof(buf)) && buf[0] != '\0') {
-        strncpy(phone, buf, sizeof(phone) - 1);
-        phone[sizeof(phone) - 1] = '\0';
+        copyText(phone, buf, (int)sizeof(phone));
     }
     if (uiReadLine("New Email  : ", buf, sizeof(buf)) && buf[0] != '\0') {
-        strncpy(email, buf, sizeof(email) - 1);
-        email[sizeof(email) - 1] = '\0';
+        copyText(email, buf, (int)sizeof(email));
     }
     if (uiReadLine("New Address: ", buf, sizeof(buf)) && buf[0] != '\0') {
-        strncpy(address, buf, sizeof(address) - 1);
-        address[sizeof(address) - 1] = '\0';
+        copyText(address, buf, (int)sizeof(address));
     }
 
     if (supplierUpdate(state, id, name, phone, email, address) == 0) {

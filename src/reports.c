@@ -6,9 +6,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+/* Sum of (quantity * purchasePrice) for all products */
 double reportsCalculateTotalStockValue(const InventoryState *state)
 {
-    if (state == NULL || state->products == NULL) return 0.0;
+    if (state == NULL) return 0.0;
     double total = 0.0;
     for (int i = 0; i < state->productCount; i++) {
         total += (double)state->products[i].quantity * (double)state->products[i].purchasePrice;
@@ -16,9 +17,10 @@ double reportsCalculateTotalStockValue(const InventoryState *state)
     return total;
 }
 
+/* Sum of (quantity * sellingPrice) for all products */
 double reportsCalculateTotalRetailValue(const InventoryState *state)
 {
-    if (state == NULL || state->products == NULL) return 0.0;
+    if (state == NULL) return 0.0;
     double total = 0.0;
     for (int i = 0; i < state->productCount; i++) {
         total += (double)state->products[i].quantity * (double)state->products[i].sellingPrice;
@@ -26,9 +28,10 @@ double reportsCalculateTotalRetailValue(const InventoryState *state)
     return total;
 }
 
+/* Count how many products have quantity at or below threshold */
 int reportsCountLowStock(const InventoryState *state, int threshold)
 {
-    if (state == NULL || state->products == NULL) return 0;
+    if (state == NULL) return 0;
     int count = 0;
     for (int i = 0; i < state->productCount; i++) {
         if (state->products[i].quantity <= threshold) {
@@ -140,16 +143,9 @@ void reportsRecentTransactionsFlow(void)
         break;
     }
 
-    Transaction *list = (Transaction *)calloc(MAX_TRANSACTIONS, sizeof(Transaction));
-    if (list == NULL) {
-        uiError("Memory allocation failed.");
-        uiPause();
-        return;
-    }
-
+    static Transaction list[MAX_TRANSACTIONS];
     int count = 0;
     if (!storageLoadTransactions(list, MAX_TRANSACTIONS, &count) || count == 0) {
-        free(list);
         uiInfo("No records found.");
         uiPause();
         return;
@@ -170,7 +166,6 @@ void reportsRecentTransactionsFlow(void)
     uiPrintDivider(76);
     printf("  Showing %d of %d total transaction(s) (newest first).\n", printed, count);
 
-    free(list);
     uiPause();
 }
 

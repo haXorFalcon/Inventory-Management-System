@@ -1,8 +1,6 @@
 #include "ui.h"
 
 #include <ctype.h>
-#include <errno.h>
-#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -19,7 +17,7 @@
 #include <unistd.h>
 #endif
 
-/* ANSI color codes */
+/* ANSI terminal color codes */
 #define CLR_RESET   "\033[0m"
 #define CLR_BOLD    "\033[1m"
 #define CLR_DIM     "\033[2m"
@@ -28,11 +26,11 @@
 #define CLR_GREEN   "\033[92m"
 #define CLR_RED     "\033[91m"
 #define CLR_YELLOW  "\033[93m"
-#define CLR_BLUE    "\033[94m"
 #define CLR_WHITE   "\033[97m"
 
 static int g_ansiEnabled = 0;
 
+/* Enable UTF-8 box drawing and ANSI colors on Windows console */
 void uiInit(void)
 {
 #ifdef _WIN32
@@ -67,12 +65,13 @@ void uiClear(void)
 #endif
 }
 
+/* Read one keypress immediately without waiting for Enter */
 static int readSingleChar(void)
 {
 #ifdef _WIN32
     int ch = _getch();
     if (ch == 0 || ch == 224) {
-        (void)_getch(); /* Consume extended key second byte */
+        (void)_getch(); /* Ignore special arrow/function keys */
         return -1;
     }
     return ch;
@@ -130,7 +129,7 @@ void uiPrintSectionHeader(const char *title)
 {
     printf("\n  %s%s%s\n", clr(CLR_BOLD CLR_B_CYAN), title, clr(CLR_RESET));
     printf("  %s", clr(CLR_CYAN));
-    for (int i = 0; i < 62; i++) printf("\xE2\x94\x80"); /* ─ */
+    for (int i = 0; i < 62; i++) printf("\xE2\x94\x80");
     printf("%s\n", clr(CLR_RESET));
 }
 
@@ -154,6 +153,7 @@ void uiInfo(const char *msg)
     printf("  %s[INFO] %s%s\n", clr(CLR_B_CYAN), msg, clr(CLR_RESET));
 }
 
+/* Read a single digit (0-9) for menus without pressing Enter */
 int uiReadMenuChoice(const char *prompt)
 {
     printf("  %s", prompt);
@@ -168,6 +168,7 @@ int uiReadMenuChoice(const char *prompt)
     return -1;
 }
 
+/* Read a full line of text safely and trim extra spaces */
 int uiReadLine(const char *prompt, char *buf, int size)
 {
     if (buf == NULL || size <= 0) return 0;
@@ -180,49 +181,53 @@ int uiReadLine(const char *prompt, char *buf, int size)
         return 0;
     }
 
-    size_t len = strlen(buf);
+    int len = (int)strlen(buf);
     if (len > 0 && buf[len - 1] == '\n') {
         buf[len - 1] = '\0';
+        len--;
     } else {
-        /* Flush remaining characters on the line */
+        /* Clear any leftover characters if input was longer than buffer */
         int ch;
         while ((ch = getchar()) != '\n' && ch != EOF) {
         }
     }
 
-    /* Trim leading/trailing whitespace */
-    char *start = buf;
-    while (*start && isspace((unsigned char)*start)) start++;
-    if (start != buf) {
-        memmove(buf, start, strlen(start) + 1);
-    }
-    len = strlen(buf);
+    /* Remove trailing spaces */
     while (len > 0 && isspace((unsigned char)buf[len - 1])) {
         buf[--len] = '\0';
+    }
+
+    /* Remove leading spaces */
+    int start = 0;
+    while (buf[start] != '\0' && isspace((unsigned char)buf[start])) {
+        start++;
+    }
+    if (start > 0) {
+        int i = 0;
+        while (buf[start + i] != '\0') {
+            buf[i] = buf[start + i];
+            i++;
+        }
+        buf[i] = '\0';
     }
     return 1;
 }
 
+/* Read a valid integer using sscanf (rejects letters like "12abc") */
 int uiReadInt(const char *prompt, int *outVal)
 {
     char line[64];
-    char *endptr = NULL;
-    long val;
+    int val = 0;
+    char extra = '\0';
 
     if (!uiReadLine(prompt, line, sizeof(line)) || line[0] == '\0') {
         return 0;
     }
-
-    errno = 0;
-    val = strtol(line, &endptr, 10);
-    if (errno != 0 || endptr == line || *endptr != '\0') {
-        return 0;
-    }
-    if (val < INT_MIN || val > INT_MAX) {
+    if (sscanf(line, "%d %c", &val, &extra) != 1) {
         return 0;
     }
 
-    *outVal = (int)val;
+    *outVal = val;
     return 1;
 }
 
@@ -249,33 +254,30 @@ int uiReadNonNegativeInt(const char *prompt, int *outVal)
 int uiReadPositiveFloat(const char *prompt, float *outVal)
 {
     char line[64];
-    char *endptr = NULL;
-    double val;
+    float val = 0.0f;
+    char extra = '\0';
 
     if (!uiReadLine(prompt, line, sizeof(line)) || line[0] == '\0') {
         return 0;
     }
-
-    errno = 0;
-    val = strtod(line, &endptr);
-    if (errno != 0 || endptr == line || *endptr != '\0' || val <= 0.0) {
+    if (sscanf(line, "%f %c", &val, &extra) != 1 || val <= 0.0f) {
         return 0;
     }
 
-    *outVal = (float)val;
+    *outVal = val;
     return 1;
 }
 
+/* Read password characters and display '*' instead of actual letters */
 void uiReadMaskedPassword(const char *prompt, char *buf, int maxLen)
 {
     int idx = 0;
     printf("  %s", prompt);
     fflush(stdout);
 
-#ifdef _WIN32
     while (1) {
-        int ch = _getch();
-        if (ch == '\r' || ch == '\n') {
+        int ch = readSingleChar();
+        if (ch == '\r' || ch == '\n' || ch == EOF) {
             putchar('\n');
             break;
         } else if (ch == '\b' || ch == 127) {
@@ -284,42 +286,12 @@ void uiReadMaskedPassword(const char *prompt, char *buf, int maxLen)
                 printf("\b \b");
                 fflush(stdout);
             }
-        } else if (ch == 0 || ch == 224) {
-            /* Consume extended key second byte */
-            (void)_getch();
-        } else if (isprint((unsigned char)ch) && idx < maxLen - 1) {
+        } else if (ch >= 32 && ch <= 126 && idx < maxLen - 1) {
             buf[idx++] = (char)ch;
             putchar('*');
             fflush(stdout);
         }
     }
-#else
-    struct termios oldt, newt;
-    tcgetattr(STDIN_FILENO, &oldt);
-    newt = oldt;
-    newt.c_lflag &= (tcflag_t)~(ECHO | ICANON);
-    tcsetattr(STDIN_FILENO, TCSANOW, &newt);
-
-    while (1) {
-        int ch = getchar();
-        if (ch == '\n' || ch == '\r' || ch == EOF) {
-            putchar('\n');
-            break;
-        } else if (ch == 127 || ch == '\b') {
-            if (idx > 0) {
-                idx--;
-                printf("\b \b");
-                fflush(stdout);
-            }
-        } else if (isprint((unsigned char)ch) && idx < maxLen - 1) {
-            buf[idx++] = (char)ch;
-            putchar('*');
-            fflush(stdout);
-        }
-    }
-
-    tcsetattr(STDIN_FILENO, TCSANOW, &oldt);
-#endif
 
     buf[idx] = '\0';
 }
@@ -333,6 +305,7 @@ int uiConfirm(const char *prompt)
     return (line[0] == 'y' || line[0] == 'Y');
 }
 
+/* Format current date and time as DD-MM-YYYY HH:MM */
 void uiGetCurrentDateTime(char *buf, int size)
 {
     time_t now = time(NULL);
@@ -345,17 +318,18 @@ void uiGetCurrentDateTime(char *buf, int size)
     }
 }
 
+/* Case-insensitive substring search (used for product name search) */
 int uiContainsIgnoreCase(const char *haystack, const char *needle)
 {
     if (haystack == NULL || needle == NULL) return 0;
     if (needle[0] == '\0') return 1;
 
-    size_t nLen = strlen(needle);
-    size_t hLen = strlen(haystack);
+    int nLen = (int)strlen(needle);
+    int hLen = (int)strlen(haystack);
     if (nLen > hLen) return 0;
 
-    for (size_t i = 0; i <= hLen - nLen; i++) {
-        size_t j = 0;
+    for (int i = 0; i <= hLen - nLen; i++) {
+        int j = 0;
         while (j < nLen &&
                tolower((unsigned char)haystack[i + j]) ==
                tolower((unsigned char)needle[j])) {

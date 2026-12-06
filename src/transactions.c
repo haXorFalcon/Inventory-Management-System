@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* Add stock on a new shipment ('P' purchase) and save the transaction */
 int transactionStockIn(InventoryState *state, int productId, int qty,
                        int supplierId, Transaction *outTrans)
 {
@@ -229,16 +230,9 @@ void transactionsViewHistory(void)
     uiClear();
     uiPrintSectionHeader("TRANSACTION HISTORY (AUDIT TRAIL)");
 
-    Transaction *list = (Transaction *)calloc(MAX_TRANSACTIONS, sizeof(Transaction));
-    if (list == NULL) {
-        uiError("Memory allocation failed.");
-        uiPause();
-        return;
-    }
-
+    static Transaction list[MAX_TRANSACTIONS];
     int count = 0;
     if (!storageLoadTransactions(list, MAX_TRANSACTIONS, &count) || count == 0) {
-        free(list);
         uiInfo("No records found.");
         uiPause();
         return;
@@ -258,6 +252,5 @@ void transactionsViewHistory(void)
     uiPrintDivider(76);
     printf("  Total Transactions: %d (newest first, read-only audit trail)\n", count);
 
-    free(list);
     uiPause();
 }

@@ -2,7 +2,7 @@
 
 #include <errno.h>
 #include <stdio.h>
-#include <stdlib.h>
+#include <string.h>
 
 #ifdef _WIN32
 #include <direct.h>
@@ -10,6 +10,7 @@
 #include <sys/stat.h>
 #endif
 
+/* Create the data/ folder if it does not exist yet */
 static int ensureDataDir(void)
 {
 #ifdef _WIN32
@@ -24,6 +25,7 @@ static int ensureDataDir(void)
     return 1;
 }
 
+/* Create an empty binary file if it is missing */
 static int ensureFileExists(const char *path)
 {
     FILE *fp = fopen(path, "rb");
@@ -31,6 +33,7 @@ static int ensureFileExists(const char *path)
         fclose(fp);
         return 1;
     }
+
     fp = fopen(path, "wb");
     if (fp == NULL) {
         return 0;
@@ -39,35 +42,25 @@ static int ensureFileExists(const char *path)
     return 1;
 }
 
+/* Initialize state and load saved products, suppliers, and transaction ID */
 int storageInit(InventoryState *state)
 {
     if (state == NULL) return 0;
 
-    state->products = (Product *)calloc(MAX_PRODUCTS, sizeof(Product));
-    state->suppliers = (Supplier *)calloc(MAX_SUPPLIERS, sizeof(Supplier));
-    state->productCount = 0;
-    state->supplierCount = 0;
+    memset(state, 0, sizeof(InventoryState));
     state->nextTransId = 1;
 
-    if (state->products == NULL || state->suppliers == NULL) {
-        storageFree(state);
-        return 0;
-    }
-
     if (!ensureDataDir()) {
-        storageFree(state);
         return 0;
     }
 
     if (!ensureFileExists(PRODUCTS_FILE) ||
         !ensureFileExists(SUPPLIERS_FILE) ||
         !ensureFileExists(TRANSACTIONS_FILE)) {
-        storageFree(state);
         return 0;
     }
 
     if (!storageLoadProducts(state) || !storageLoadSuppliers(state)) {
-        storageFree(state);
         return 0;
     }
 
@@ -75,17 +68,15 @@ int storageInit(InventoryState *state)
     return 1;
 }
 
+/* Reset state counters on exit */
 void storageFree(InventoryState *state)
 {
     if (state == NULL) return;
-    free(state->products);
-    free(state->suppliers);
-    state->products = NULL;
-    state->suppliers = NULL;
     state->productCount = 0;
     state->supplierCount = 0;
 }
 
+/* Load all products from data/products.dat into the array */
 int storageLoadProducts(InventoryState *state)
 {
     FILE *fp = fopen(PRODUCTS_FILE, "rb");
@@ -97,6 +88,7 @@ int storageLoadProducts(InventoryState *state)
     return 1;
 }
 
+/* Save all products from the array into data/products.dat */
 int storageSaveProducts(const InventoryState *state)
 {
     FILE *fp = fopen(PRODUCTS_FILE, "wb");
@@ -115,6 +107,7 @@ int storageSaveProducts(const InventoryState *state)
     return 1;
 }
 
+/* Load all suppliers from data/suppliers.dat into the array */
 int storageLoadSuppliers(InventoryState *state)
 {
     FILE *fp = fopen(SUPPLIERS_FILE, "rb");
@@ -126,6 +119,7 @@ int storageLoadSuppliers(InventoryState *state)
     return 1;
 }
 
+/* Save all suppliers from the array into data/suppliers.dat */
 int storageSaveSuppliers(const InventoryState *state)
 {
     FILE *fp = fopen(SUPPLIERS_FILE, "wb");
@@ -144,37 +138,23 @@ int storageSaveSuppliers(const InventoryState *state)
     return 1;
 }
 
+/* Find the next sequential transaction ID by reading existing records */
 int storageGetNextTransId(void)
 {
     FILE *fp = fopen(TRANSACTIONS_FILE, "rb");
     if (fp == NULL) return 1;
 
-    if (fseek(fp, 0, SEEK_END) != 0) {
-        fclose(fp);
-        return 1;
-    }
-
-    long size = ftell(fp);
-    if (size < (long)sizeof(Transaction)) {
-        fclose(fp);
-        return 1;
-    }
-
-    if (fseek(fp, -(long)sizeof(Transaction), SEEK_END) != 0) {
-        fclose(fp);
-        return 1;
-    }
-
-    Transaction last;
-    if (fread(&last, sizeof(Transaction), 1, fp) != 1) {
-        fclose(fp);
-        return 1;
+    Transaction temp;
+    int lastId = 0;
+    while (fread(&temp, sizeof(Transaction), 1, fp) == 1) {
+        lastId = temp.transId;
     }
 
     fclose(fp);
-    return (last.transId >= 1) ? (last.transId + 1) : 1;
+    return lastId + 1;
 }
 
+/* Append one transaction record to the end of data/transactions.dat */
 int storageAppendTransaction(const Transaction *trans)
 {
     if (trans == NULL) return 0;
@@ -187,6 +167,7 @@ int storageAppendTransaction(const Transaction *trans)
     return (written == 1);
 }
 
+/* Load all transactions from data/transactions.dat into outList */
 int storageLoadTransactions(Transaction *outList, int maxCount, int *outCount)
 {
     if (outList == NULL || outCount == NULL || maxCount <= 0) return 0;
@@ -200,6 +181,7 @@ int storageLoadTransactions(Transaction *outList, int maxCount, int *outCount)
     return 1;
 }
 
+/* Save both products and suppliers files */
 int storageSaveAll(const InventoryState *state)
 {
     return storageSaveProducts(state) && storageSaveSuppliers(state);

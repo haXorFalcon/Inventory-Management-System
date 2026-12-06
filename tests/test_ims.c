@@ -28,21 +28,21 @@ static void test_tc01_auth(void)
     assert(role == ROLE_ADMIN);
     assert(authVerifyCredentials("admin2", "admin456", &role) == 1);
     assert(role == ROLE_ADMIN);
-    assert(authVerifyCredentials("superadmin", "super123", &role) == 1);
+    assert(authVerifyCredentials("admin3", "admin789", &role) == 1);
     assert(role == ROLE_ADMIN);
 
     assert(authVerifyCredentials("staff", "staff123", &role) == 1);
     assert(role == ROLE_STAFF);
-    assert(authVerifyCredentials("staff1", "staff111", &role) == 1);
+    assert(authVerifyCredentials("staff2", "staff456", &role) == 1);
     assert(role == ROLE_STAFF);
-    assert(authVerifyCredentials("staff2", "staff222", &role) == 1);
+    assert(authVerifyCredentials("staff3", "staff789", &role) == 1);
     assert(role == ROLE_STAFF);
 
     assert(authVerifyCredentials("manager", "manager123", &role) == 1);
     assert(role == ROLE_MANAGEMENT);
-    assert(authVerifyCredentials("manager1", "mgr111", &role) == 1);
+    assert(authVerifyCredentials("manager2", "manager456", &role) == 1);
     assert(role == ROLE_MANAGEMENT);
-    assert(authVerifyCredentials("manager2", "mgr222", &role) == 1);
+    assert(authVerifyCredentials("manager3", "manager789", &role) == 1);
     assert(role == ROLE_MANAGEMENT);
 
     assert(authVerifyCredentials("admin", "wrong", &role) == 0);
@@ -131,7 +131,7 @@ static void test_tc05_tc06_tc08_transactions(InventoryState *state)
 
 static void test_tc09_tc10_reports_and_persistence(void)
 {
-    InventoryState reloaded;
+    static InventoryState reloaded;
     assert(storageInit(&reloaded) == 1);
 
     assert(reloaded.productCount == 2);
@@ -151,7 +151,7 @@ static void test_tc09_tc10_reports_and_persistence(void)
 static void test_nfr_scale_5000_products(void)
 {
     cleanDataFiles();
-    InventoryState state;
+    static InventoryState state;
     assert(storageInit(&state) == 1);
 
     clock_t start = clock();
@@ -187,7 +187,7 @@ int main(void)
     printf("\nRunning IMS Automated Test Suite...\n");
     cleanDataFiles();
 
-    InventoryState state;
+    static InventoryState state;
     assert(storageInit(&state) == 1);
 
     test_tc01_auth();
