@@ -417,256 +417,31 @@ void readName(char *name, int size)
 
 static int readProduct(FILE *fp, Product *product)
 {
-    char line[256];
-    char *cursor, *end;
-    long value;
-    int nameLength = 0, closedQuote = 0;
-
-    while (fgets(line, sizeof(line), fp) != NULL)
-    {
-        size_t length = strlen(line);
-        if (length > 0 && line[length - 1] != '\n' && !feof(fp))
-        {
-            int ch;
-            while ((ch = fgetc(fp)) != '\n' && ch != EOF)
-            {
-            }
-            return -1;
-        }
-        if (strncmp(line, "id,name,quantity,", 17) == 0)
-            continue;
-
-        cursor = line;
-        errno = 0;
-        value = strtol(cursor, &end, 10);
-        if (end == cursor || errno == ERANGE || value <= 0 || value > INT_MAX || *end != ',')
-            return -1;
-        product->id = (int)value;
-        cursor = end + 1;
-        if (*cursor++ != '"')
-            return -1;
-
-        while (*cursor != '\0')
-        {
-            if (*cursor == '"')
-            {
-                if (cursor[1] == '"')
-                {
-                    if (nameLength >= (int)sizeof(product->name) - 1)
-                        return -1;
-                    product->name[nameLength++] = '"';
-                    cursor += 2;
-                }
-                else
-                {
-                    cursor++;
-                    closedQuote = 1;
-                    break;
-                }
-            }
-            else
-            {
-                if (nameLength >= (int)sizeof(product->name) - 1)
-                    return -1;
-                product->name[nameLength++] = *cursor++;
-            }
-        }
-        if (!closedQuote || *cursor++ != ',' || nameLength == 0)
-            return -1;
-        product->name[nameLength] = '\0';
-
-        errno = 0;
-        value = strtol(cursor, &end, 10);
-        if (end == cursor || errno == ERANGE || value < 0 || value > INT_MAX || *end != ',')
-            return -1;
-        product->quantity = (int)value;
-        cursor = end + 1;
-
-        errno = 0;
-        product->purchasePrice = strtof(cursor, &end);
-        if (end == cursor || errno == ERANGE || !isfinite(product->purchasePrice) ||
-            product->purchasePrice <= 0.0f || *end != ',')
-            return -1;
-        cursor = end + 1;
-
-        errno = 0;
-        product->sellingPrice = strtof(cursor, &end);
-        if (end == cursor || errno == ERANGE || !isfinite(product->sellingPrice) ||
-            product->sellingPrice <= 0.0f)
-            return -1;
-        cursor = end;
-        if (*cursor == ',')
-        {
-            cursor++;
-            errno = 0;
-            value = strtol(cursor, &end, 10);
-            if (end == cursor || errno == ERANGE || value < 0 || value > INT_MAX)
-                return -1;
-            product->supplierId = (int)value;
-            cursor = end;
-        }
-        else
-        {
-            product->supplierId = 0;
-        }
-        while (*cursor == '\r' || *cursor == '\n')
-            cursor++;
-        if (*cursor != '\0')
-            return -1;
+    if (fread(product, sizeof(Product), 1, fp) == 1)
         return 1;
-    }
-
     return ferror(fp) ? -1 : 0;
-}
-
-static int writeProductsHeader(FILE *fp)
-{
-    return fputs("id,name,quantity,purchase_price,selling_price,supplier_id\n", fp) >= 0;
 }
 
 static int writeProduct(FILE *fp, const Product *product)
 {
-    const char *character;
-
-    if (fprintf(fp, "%d,\"", product->id) < 0)
-        return 0;
-    for (character = product->name; *character != '\0'; character++)
-    {
-        if (*character == '"' && fputc('"', fp) == EOF)
-            return 0;
-        if (fputc(*character, fp) == EOF)
-            return 0;
-    }
-    return fprintf(fp, "\",%d,%.9g,%.9g,%d\n",
-                   product->quantity, product->purchasePrice,
-                   product->sellingPrice, product->supplierId) >= 0;
-}
-
-static int readCsvQuoted(const char **cursorPtr, char *out, int maxSize, int allowEmpty)
-{
-    const char *cursor = *cursorPtr;
-    int len = 0, closedQuote = 0;
-
-    if (*cursor++ != '"')
-        return 0;
-
-    while (*cursor != '\0')
-    {
-        if (*cursor == '"')
-        {
-            if (cursor[1] == '"')
-            {
-                if (len >= maxSize - 1)
-                    return 0;
-                out[len++] = '"';
-                cursor += 2;
-            }
-            else
-            {
-                cursor++;
-                closedQuote = 1;
-                break;
-            }
-        }
-        else
-        {
-            if (len >= maxSize - 1)
-                return 0;
-            out[len++] = *cursor++;
-        }
-    }
-    if (!closedQuote || (!allowEmpty && len == 0))
-        return 0;
-    out[len] = '\0';
-    *cursorPtr = cursor;
-    return 1;
-}
-
-static int writeCsvQuoted(FILE *fp, const char *str)
-{
-    if (fputc('"', fp) == EOF)
-        return 0;
-    for (const char *c = str; *c != '\0'; c++)
-    {
-        if (*c == '"' && fputc('"', fp) == EOF)
-            return 0;
-        if (fputc(*c, fp) == EOF)
-            return 0;
-    }
-    return fputc('"', fp) != EOF;
+    return fwrite(product, sizeof(Product), 1, fp) == 1;
 }
 
 static int readSupplier(FILE *fp, Supplier *supplier)
 {
-    char line[384];
-    const char *cursor;
-    char *end;
-    long value;
-
-    while (fgets(line, sizeof(line), fp) != NULL)
-    {
-        size_t length = strlen(line);
-        if (length > 0 && line[length - 1] != '\n' && !feof(fp))
-        {
-            int ch;
-            while ((ch = fgetc(fp)) != '\n' && ch != EOF)
-            {
-            }
-            return -1;
-        }
-        if (strncmp(line, "id,name,phone,", 14) == 0)
-            continue;
-
-        cursor = line;
-        errno = 0;
-        value = strtol(cursor, &end, 10);
-        if (end == cursor || errno == ERANGE || value <= 0 || value > INT_MAX || *end != ',')
-            return -1;
-        supplier->id = (int)value;
-        cursor = end + 1;
-
-        if (!readCsvQuoted(&cursor, supplier->name, (int)sizeof(supplier->name), 0) || *cursor++ != ',')
-            return -1;
-        if (!readCsvQuoted(&cursor, supplier->phone, (int)sizeof(supplier->phone), 0) || *cursor++ != ',')
-            return -1;
-        if (!readCsvQuoted(&cursor, supplier->email, (int)sizeof(supplier->email), 1) || *cursor++ != ',')
-            return -1;
-        if (!readCsvQuoted(&cursor, supplier->address, (int)sizeof(supplier->address), 1))
-            return -1;
-
-        while (*cursor == '\r' || *cursor == '\n')
-            cursor++;
-        if (*cursor != '\0')
-            return -1;
+    if (fread(supplier, sizeof(Supplier), 1, fp) == 1)
         return 1;
-    }
-
     return ferror(fp) ? -1 : 0;
-}
-
-static int writeSuppliersHeader(FILE *fp)
-{
-    return fputs("id,name,phone,email,address\n", fp) >= 0;
 }
 
 static int writeSupplier(FILE *fp, const Supplier *supplier)
 {
-    if (fprintf(fp, "%d,", supplier->id) < 0)
-        return 0;
-    if (!writeCsvQuoted(fp, supplier->name) || fputc(',', fp) == EOF)
-        return 0;
-    if (!writeCsvQuoted(fp, supplier->phone) || fputc(',', fp) == EOF)
-        return 0;
-    if (!writeCsvQuoted(fp, supplier->email) || fputc(',', fp) == EOF)
-        return 0;
-    if (!writeCsvQuoted(fp, supplier->address) || fputc('\n', fp) == EOF)
-        return 0;
-    return 1;
+    return fwrite(supplier, sizeof(Supplier), 1, fp) == 1;
 }
 
 static int findSupplierById(int id, Supplier *outSupplier)
 {
-    FILE *fp = fopen("suppliers.csv", "r");
+    FILE *fp = fopen("suppliers.dat", "rb");
     Supplier item;
     int readResult;
 
@@ -689,21 +464,19 @@ static int findSupplierById(int id, Supplier *outSupplier)
 
 static int rewriteSupplier(int id, const Supplier *replacement, int deleting)
 {
-    FILE *source = fopen("suppliers.csv", "r");
+    FILE *source = fopen("suppliers.dat", "rb");
     FILE *temporary;
     Supplier supplier;
     int found = 0, result = 0, writeOk = 1;
 
     if (source == NULL)
         return -1;
-    temporary = fopen("suppliers.tmp", "w");
+    temporary = fopen("suppliers.tmp", "wb");
     if (temporary == NULL)
     {
         fclose(source);
         return -2;
     }
-    if (!writeSuppliersHeader(temporary))
-        writeOk = 0;
 
     while (writeOk && (result = readSupplier(source, &supplier)) == 1)
     {
@@ -728,7 +501,7 @@ static int rewriteSupplier(int id, const Supplier *replacement, int deleting)
         remove("suppliers.tmp");
         return !writeOk ? -2 : -1;
     }
-    if (!MoveFileExA("suppliers.tmp", "suppliers.csv",
+    if (!MoveFileExA("suppliers.tmp", "suppliers.dat",
                      MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
     {
         remove("suppliers.tmp");
@@ -759,7 +532,7 @@ static int containsIgnoreCase(const char *haystack, const char *needle)
 
 static int findProductById(int id, Product *outProduct)
 {
-    FILE *fp = fopen("products.csv", "r");
+    FILE *fp = fopen("products.dat", "rb");
     Product item;
     int readResult;
 
@@ -847,21 +620,19 @@ static int productExists(FILE *fp, int id)
 
 static int rewriteProduct(int id, const Product *replacement, int deleting)
 {
-    FILE *source = fopen("products.csv", "r");
+    FILE *source = fopen("products.dat", "rb");
     FILE *temporary;
     Product product;
     int found = 0, result = 0, writeOk = 1;
 
     if (source == NULL)
         return -1;
-    temporary = fopen("products.tmp", "w");
+    temporary = fopen("products.tmp", "wb");
     if (temporary == NULL)
     {
         fclose(source);
         return -2;
     }
-    if (!writeProductsHeader(temporary))
-        writeOk = 0;
 
     while (writeOk && (result = readProduct(source, &product)) == 1)
     {
@@ -886,7 +657,7 @@ static int rewriteProduct(int id, const Product *replacement, int deleting)
         remove("products.tmp");
         return !writeOk ? -2 : -1;
     }
-    if (!MoveFileExA("products.tmp", "products.csv",
+    if (!MoveFileExA("products.tmp", "products.dat",
                      MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
     {
         remove("products.tmp");
@@ -900,7 +671,6 @@ void addProduct(int isAdmin)
     FILE *fp;
     Product product;
     int id;
-    long fileSize;
 
     system("cls");
     gotoxy(20, 3);
@@ -927,13 +697,13 @@ void addProduct(int isAdmin)
         return;
     }
 
-    fp = fopen("products.csv", "r");
+    fp = fopen("products.dat", "rb");
     if (fp == NULL)
     {
         gotoxy(20, 9);
         if (errno != ENOENT)
         {
-            printf("Unable to open products.csv.");
+            printf("Unable to open products.dat.");
             getch();
             products(isAdmin);
             return;
@@ -946,7 +716,7 @@ void addProduct(int isAdmin)
         if (exists != 0)
         {
             gotoxy(20, 9);
-            printf(exists > 0 ? "Product ID already exists." : "Invalid products.csv data.");
+            printf(exists > 0 ? "Product ID already exists." : "Invalid products.dat data.");
             getch();
             products(isAdmin);
             return;
@@ -1009,30 +779,11 @@ void addProduct(int isAdmin)
 
     product.supplierId = promptExistingSupplierId(16, 18);
 
-    fp = fopen("products.csv", "a+");
+    fp = fopen("products.dat", "ab");
     if (fp == NULL)
     {
         gotoxy(20, 18);
-        printf("Unable to open products.csv.");
-        getch();
-        products(isAdmin);
-        return;
-    }
-    if (fseek(fp, 0, SEEK_END) != 0)
-    {
-        fclose(fp);
-        gotoxy(20, 18);
-        printf("Unable to save product to products.csv.");
-        getch();
-        products(isAdmin);
-        return;
-    }
-    fileSize = ftell(fp);
-    if (fileSize < 0 || (fileSize == 0 && !writeProductsHeader(fp)))
-    {
-        fclose(fp);
-        gotoxy(20, 18);
-        printf("Unable to save product to products.csv.");
+        printf("Unable to open products.dat.");
         getch();
         products(isAdmin);
         return;
@@ -1041,7 +792,7 @@ void addProduct(int isAdmin)
     {
         fclose(fp);
         gotoxy(20, 18);
-        printf("Unable to save product to products.csv.");
+        printf("Unable to save product to products.dat.");
         getch();
         products(isAdmin);
         return;
@@ -1049,7 +800,7 @@ void addProduct(int isAdmin)
     if (fclose(fp) != 0)
     {
         gotoxy(20, 18);
-        printf("Unable to save product to products.csv.");
+        printf("Unable to save product to products.dat.");
         getch();
         products(isAdmin);
         return;
@@ -1171,7 +922,7 @@ void search(int isAdmin)
             return;
     }
 
-    fp = fopen("products.csv", "r");
+    fp = fopen("products.dat", "rb");
     if (fp == NULL)
     {
         gotoxy(20, 15);
@@ -1231,7 +982,7 @@ void search(int isAdmin)
     if (readResult < 0)
     {
         gotoxy(5, row++);
-        printf("Invalid products.csv data.");
+        printf("Invalid products.dat data.");
     }
     else if (!found)
     {
@@ -1276,7 +1027,7 @@ void deleteProduct(int isAdmin)
     if (lookup <= 0)
     {
         gotoxy(20, 9);
-        printf(lookup < 0 ? "Invalid products.csv data." : "Product ID not found.");
+        printf(lookup < 0 ? "Invalid products.dat data." : "Product ID not found.");
         getch();
         products(isAdmin);
         return;
@@ -1302,7 +1053,7 @@ void deleteProduct(int isAdmin)
     else if (result == -1)
         printf("Product ID not found.");
     else
-        printf("Unable to update products.csv.");
+        printf("Unable to update products.dat.");
     getch();
     products(isAdmin);
 }
@@ -1332,7 +1083,7 @@ void updateProduct(int isAdmin)
     if (lookup < 0)
     {
         gotoxy(20, 9);
-        printf("Invalid products.csv data.");
+        printf("Invalid products.dat data.");
         getch();
         products(isAdmin);
         return;
@@ -1433,7 +1184,7 @@ void updateProduct(int isAdmin)
     else if (result == -1)
         printf("Product ID not found.");
     else
-        printf("Unable to update products.csv.");
+        printf("Unable to update products.dat.");
     getch();
     products(isAdmin);
 }
@@ -1451,7 +1202,7 @@ void view(int isAdmin)
     printf("%-8s %-22s %-10s %-10s %-10s %-8s", "ID", "PRODUCT NAME", "QUANTITY",
            "PURCHASE", "SELLING", "SUPPLIER");
 
-    fp = fopen("products.csv", "r");
+    fp = fopen("products.dat", "rb");
     if (fp == NULL)
     {
         gotoxy(5, 5);
@@ -1479,7 +1230,7 @@ void view(int isAdmin)
         if (readResult < 0)
         {
             gotoxy(5, row++);
-            printf("Invalid products.csv data.");
+            printf("Invalid products.dat data.");
         }
         if (row == 4)
         {
@@ -1525,7 +1276,7 @@ void stockin(int isAdmin)
     }
     while (getchar() != '\n');
 
-    fp = fopen("products.csv", "r");
+    fp = fopen("products.dat", "rb");
     if (fp == NULL)
     {
         gotoxy(20, 9);
@@ -1644,7 +1395,7 @@ void stockin(int isAdmin)
     if (readResult < 0)
     {
         gotoxy(20, 9);
-        printf("Invalid products.csv data.");
+        printf("Invalid products.dat data.");
         getch();
         mainmenu(isAdmin);
         return;
@@ -1748,7 +1499,6 @@ void addSupplier(int isAdmin)
     FILE *fp;
     Supplier supplier;
     int id, lookup;
-    long fileSize;
 
     system("cls");
     gotoxy(20, 3);
@@ -1770,7 +1520,7 @@ void addSupplier(int isAdmin)
     if (lookup != 0)
     {
         gotoxy(20, 9);
-        printf(lookup > 0 ? "Supplier ID already exists." : "Invalid suppliers.csv data.");
+        printf(lookup > 0 ? "Supplier ID already exists." : "Invalid suppliers.dat data.");
         getch();
         suppliers(isAdmin);
         return;
@@ -1809,30 +1559,11 @@ void addSupplier(int isAdmin)
     printf("Address (optional): ");
     readName(supplier.address, sizeof(supplier.address));
 
-    fp = fopen("suppliers.csv", "a+");
+    fp = fopen("suppliers.dat", "ab");
     if (fp == NULL)
     {
         gotoxy(20, 17);
-        printf("Unable to open suppliers.csv.");
-        getch();
-        suppliers(isAdmin);
-        return;
-    }
-    if (fseek(fp, 0, SEEK_END) != 0)
-    {
-        fclose(fp);
-        gotoxy(20, 17);
-        printf("Unable to save supplier.");
-        getch();
-        suppliers(isAdmin);
-        return;
-    }
-    fileSize = ftell(fp);
-    if (fileSize < 0 || (fileSize == 0 && !writeSuppliersHeader(fp)))
-    {
-        fclose(fp);
-        gotoxy(20, 17);
-        printf("Unable to save supplier.");
+        printf("Unable to open suppliers.dat.");
         getch();
         suppliers(isAdmin);
         return;
@@ -1886,7 +1617,7 @@ void updateSupplier(int isAdmin)
     if (lookup <= 0)
     {
         gotoxy(20, 9);
-        printf(lookup < 0 ? "Invalid suppliers.csv data." : "Supplier ID not found.");
+        printf(lookup < 0 ? "Invalid suppliers.dat data." : "Supplier ID not found.");
         getch();
         suppliers(isAdmin);
         return;
@@ -1957,7 +1688,7 @@ void updateSupplier(int isAdmin)
     else if (result == -1)
         printf("Supplier ID not found.");
     else
-        printf("Unable to update suppliers.csv.");
+        printf("Unable to update suppliers.dat.");
     getch();
     suppliers(isAdmin);
 }
@@ -1987,7 +1718,7 @@ void deleteSupplier(int isAdmin)
     if (lookup <= 0)
     {
         gotoxy(20, 9);
-        printf(lookup < 0 ? "Invalid suppliers.csv data." : "Supplier ID not found.");
+        printf(lookup < 0 ? "Invalid suppliers.dat data." : "Supplier ID not found.");
         getch();
         suppliers(isAdmin);
         return;
@@ -2012,7 +1743,7 @@ void deleteSupplier(int isAdmin)
     else if (result == -1)
         printf("Supplier ID not found.");
     else
-        printf("Unable to update suppliers.csv.");
+        printf("Unable to update suppliers.dat.");
     getch();
     suppliers(isAdmin);
 }
@@ -2030,7 +1761,7 @@ void viewSuppliers(int isAdmin)
     printf("%-6s %-20s %-14s %-22s %-20s",
            "ID", "NAME", "PHONE", "EMAIL", "ADDRESS");
 
-    fp = fopen("suppliers.csv", "r");
+    fp = fopen("suppliers.dat", "rb");
     if (fp == NULL)
     {
         gotoxy(3, 5);
@@ -2051,7 +1782,7 @@ void viewSuppliers(int isAdmin)
         if (readResult < 0)
         {
             gotoxy(3, row++);
-            printf("Invalid suppliers.csv data.");
+            printf("Invalid suppliers.dat data.");
         }
         if (row == 4)
         {
@@ -2300,7 +2031,7 @@ void reportStockValue(int isAdmin)
     gotoxy(15, 3);
     printf("******************** TOTAL STOCK VALUE REPORT ********************");
 
-    fp = fopen("products.csv", "r");
+    fp = fopen("products.dat", "rb");
     if (fp == NULL)
     {
         gotoxy(15, 6);
@@ -2320,7 +2051,7 @@ void reportStockValue(int isAdmin)
         if (readResult < 0)
         {
             gotoxy(15, 6);
-            printf("Invalid products.csv data.");
+            printf("Invalid products.dat data.");
         }
         else if (productCount == 0)
         {
@@ -2386,7 +2117,7 @@ void reportLowStock(int isAdmin)
     printf("%-8s %-22s %-10s %-10s %-10s %-8s",
            "ID", "PRODUCT NAME", "QUANTITY", "PURCHASE", "SELLING", "SUPPLIER");
 
-    fp = fopen("products.csv", "r");
+    fp = fopen("products.dat", "rb");
     if (fp == NULL)
     {
         gotoxy(5, 5);
@@ -2417,7 +2148,7 @@ void reportLowStock(int isAdmin)
         if (readResult < 0)
         {
             gotoxy(5, row++);
-            printf("Invalid products.csv data.");
+            printf("Invalid products.dat data.");
         }
         else if (count == 0)
         {
