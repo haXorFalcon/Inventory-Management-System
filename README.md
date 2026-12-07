@@ -603,5 +603,3 @@ Expected behaviour for each proposal test case, based on the current code.
 | `containsIgnoreCase()` | Case-insensitive substring search |
 
 ---
-
-*End of document.*
