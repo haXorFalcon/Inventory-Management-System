@@ -1,6 +1,6 @@
 # Inventory Management System in C
 
-**Project Documentation (Final Implementation Report)**
+**Project Documentation**
 
 | | |
 |---|---|
@@ -9,7 +9,7 @@
 | **Group** | 02 |
 | **Course Teacher** | Dr. Md Fazla Elahe, Associate Professor & Associate Head |
 | **University** | Department of Software Engineering, Daffodil International University |
-| **Source file** | `test.c` (about 2,200 lines of C) |
+| **Source file** | `main.c` (about 2,200 lines of C) |
 | **Proposal submitted** | 10/10/2026 |
 
 ### Team Members
@@ -311,7 +311,7 @@ flowchart LR
     M --> RM[Reports Menu] --> R1[Stock Value] & R2[Low Stock] & R3[Recent Transactions]
 ```
 
-### 6.2 Code Organisation (in `test.c`)
+### 6.2 Code Organisation (in `main.c`)
 
 | Section | Functions |
 |---|---|
@@ -401,7 +401,7 @@ Extra safety: after each `scanf`, the leftover input line is flushed with `while
 ### Build
 
 ```bash
-gcc test.c -o ims.exe
+gcc main.c -o ims.exe
 ```
 
 ### Run
@@ -439,7 +439,7 @@ Enter a username and password (for example `admin` / `1234`). The password appea
 
 ## 11. Proposal vs. Final Implementation
 
-This section compares the submitted proposal and SRS with the final `test.c`.
+This section compares the submitted proposal and SRS with the final `main.c`.
 
 ### 11.1 Functional Requirements Status
 
