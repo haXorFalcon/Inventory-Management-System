@@ -24,7 +24,7 @@
 | **Group** | 02 |
 | **Course Teacher** | Dr. Md Fazla Elahe, Associate Professor & Associate Head |
 | **University** | Department of Software Engineering, Daffodil International University |
-| **Source file** | `main.c` (about 2,200 lines of C) |
+| **Source file** | `main.c` (2,300+ lines of C) |
 | **Proposal submitted** | 10/10/2026 |
 
 ### Team
@@ -41,7 +41,7 @@
 
 ## At a Glance
 
-| ![roles](https://img.shields.io/badge/3-User_Roles-4f46e5?style=for-the-badge) | ![files](https://img.shields.io/badge/3-Data_Files-0d9488?style=for-the-badge) | ![menu](https://img.shields.io/badge/9-Menu_Options-d97706?style=for-the-badge) | ![fr](https://img.shields.io/badge/8/10-Requirements_Done-16a34a?style=for-the-badge) |
+| ![roles](https://img.shields.io/badge/3-User_Roles-4f46e5?style=for-the-badge) | ![files](https://img.shields.io/badge/3-Data_Files-0d9488?style=for-the-badge) | ![menu](https://img.shields.io/badge/9-Menu_Options-d97706?style=for-the-badge) | ![fr](https://img.shields.io/badge/10/10-Requirements_Covered-16a34a?style=for-the-badge) |
 |:---:|:---:|:---:|:---:|
 
 **Contents:** [How it works](#how-it-works) · [Roles](#roles-and-access) · [Features](#features) · [Data](#data-design) · [Techniques](#key-techniques) · [Validation](#validation-and-error-handling) · [Proposal vs Final](#proposal-vs-final) · [Limitations](#limitations-and-next-steps) · [Build & Run](#build-and-run)
@@ -76,7 +76,7 @@ flowchart LR
 
 ## Roles and Access
 
-![Admin](https://img.shields.io/badge/Admin-Full_control-4f46e5?style=flat-square) ![Staff](https://img.shields.io/badge/Staff-Sales_and_lookup-0d9488?style=flat-square) ![Management](https://img.shields.io/badge/Management-Reports_and_history-d97706?style=flat-square)
+![Admin](https://img.shields.io/badge/Admin-Full_control-4f46e5?style=flat-square) ![Staff](https://img.shields.io/badge/Staff-Stock_in_out_and_lookup-0d9488?style=flat-square) ![Management](https://img.shields.io/badge/Management-Reports_and_history-d97706?style=flat-square)
 
 The main menu is filtered with a bitmask (`1` = Admin, `2` = Staff, `4` = Management), so users only see what they may use.
 
@@ -84,7 +84,7 @@ The main menu is filtered with a bitmask (`1` = Admin, `2` = Staff, `4` = Manage
 |---|:---:|:---:|:---:|
 | Products (add / update / delete) | ![Y](https://img.shields.io/badge/-YES-16a34a?style=flat-square) | ![N](https://img.shields.io/badge/-NO-9ca3af?style=flat-square) | ![N](https://img.shields.io/badge/-NO-9ca3af?style=flat-square) |
 | View and Search Products | ![Y](https://img.shields.io/badge/-YES-16a34a?style=flat-square) | ![Y](https://img.shields.io/badge/-YES-16a34a?style=flat-square) | ![Y](https://img.shields.io/badge/-YES-16a34a?style=flat-square) |
-| Stock In | ![Y](https://img.shields.io/badge/-YES-16a34a?style=flat-square) | ![N](https://img.shields.io/badge/-NO-9ca3af?style=flat-square) | ![N](https://img.shields.io/badge/-NO-9ca3af?style=flat-square) |
+| Stock In | ![Y](https://img.shields.io/badge/-YES-16a34a?style=flat-square) | ![Y](https://img.shields.io/badge/-YES-16a34a?style=flat-square) | ![N](https://img.shields.io/badge/-NO-9ca3af?style=flat-square) |
 | Stock Out | ![Y](https://img.shields.io/badge/-YES-16a34a?style=flat-square) | ![Y](https://img.shields.io/badge/-YES-16a34a?style=flat-square) | ![N](https://img.shields.io/badge/-NO-9ca3af?style=flat-square) |
 | Suppliers | ![Y](https://img.shields.io/badge/-YES-16a34a?style=flat-square) | ![N](https://img.shields.io/badge/-NO-9ca3af?style=flat-square) | ![N](https://img.shields.io/badge/-NO-9ca3af?style=flat-square) |
 | Transactions and Reports | ![Y](https://img.shields.io/badge/-YES-16a34a?style=flat-square) | ![N](https://img.shields.io/badge/-NO-9ca3af?style=flat-square) | ![Y](https://img.shields.io/badge/-YES-16a34a?style=flat-square) |
@@ -126,21 +126,42 @@ mindmap
 | Module | What it does | Highlights | Status |
 |---|---|---|---|
 | **Products** | Add, update, delete products | Unique positive ID, quantity at least 0, prices above 0, delete needs `y/N` confirmation | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
-| **View** | Table of all products | Low-stock flag `*` at quantity 10 or less | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
+| **View** | Table of all products | Shows supplier ID and supplier name; low-stock flag `*` at quantity 10 or less | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
 | **Search** | Find products | By ID, partial name (case-insensitive), maximum price, minimum price | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
-| **Stock In** | Record a shipment | Updates quantity, logs a PURCHASE, overflow-safe; unknown ID offers to add the product | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
-| **Stock Out** | Record a sale | Validates quantity against available stock, reduces stock, logs a SALE and displays the total | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
+| **Stock In** | Record a shipment | Updates quantity, logs a PURCHASE with supplier name, overflow-safe; unknown ID offers to add the product | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
+| **Stock Out** | Record a sale | Refuses quantity above available stock, reduces stock, logs a SALE, shows the sale total | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
 | **Suppliers** | Manage supplier records | Add, update, delete, view; name and phone required | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
 | **Transactions** | Stock movement history | Append-only, newest first; views: All, Purchases, Sales | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
 | **Reports** | Management insight | Stock value and margin, low stock (custom threshold), latest N transactions | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
 
+**Stock Out flow**
+
+```mermaid
+flowchart LR
+    A[Enter product ID] --> B{Product found?}
+    B -->|No| X[Product ID not found]
+    B -->|Yes| C[Enter quantity]
+    C --> D{Quantity valid and<br/>within stock?}
+    D -->|No| Y[Insufficient stock<br/>nothing saved]
+    D -->|Yes| E[Reduce stock<br/>in products.dat]
+    E --> F[Append SALE to<br/>transactions.dat]
+    F --> G[Show new quantity<br/>and sale total]
+
+    classDef step fill:#4f46e5,stroke:#312e81,color:#fff
+    classDef ok fill:#16a34a,stroke:#166534,color:#fff
+    classDef bad fill:#e11d48,stroke:#9f1239,color:#fff
+    class A,C,E,F step
+    class G ok
+    class X,Y bad
+```
+
 **Sample product list screen**
 
 ```
-******************** PRODUCT LIST ********************
-ID       PRODUCT NAME           QUANTITY   PURCHASE   SELLING    SUPPLIER
-101      Rice 5kg               45         320.00     360.00     1
-102      Cooking Oil 1L         8 *        150.00     175.00     -
+****************************** PRODUCT LIST ******************************
+ID     PRODUCT NAME           QUANTITY   PURCHASE   SELLING    SUP ID  SUPPLIER NAME
+101    Rice 5kg               45         320.00     360.00     1       Fresh Foods Ltd
+102    Cooking Oil 1L         8 *        150.00     175.00     -       -
 (* = low stock, <= 10)
 ```
 
@@ -150,6 +171,7 @@ ID       PRODUCT NAME           QUANTITY   PURCHASE   SELLING    SUPPLIER
 Total Purchase Value   = sum(quantity x purchasePrice)
 Total Retail Value     = sum(quantity x sellingPrice)
 Potential Gross Margin = Total Retail Value - Total Purchase Value
+Sale Total (Stock Out) = quantity x sellingPrice   (shown on screen)
 ```
 
 ---
@@ -190,9 +212,9 @@ erDiagram
 
 | File | Holds | Write style |
 |---|---|---|
-| `products.dat` | Product records | Append on add; safe rewrite on update/delete |
+| `products.dat` | Product records | Append on add; safe rewrite on update, delete and stock change |
 | `suppliers.dat` | Supplier records | Append on add; safe rewrite on update/delete |
-| `transactions.dat` | Stock movements | Append only (history cannot be edited) |
+| `transactions.dat` | PURCHASE and SALE records | Append only (history cannot be edited) |
 
 Files are created automatically the first time data is added.
 
@@ -218,7 +240,7 @@ typedef struct {            // transactions.dat
     int  id;
     char type[12];          // "PURCHASE" or "SALE"
     char productName[50];
-    char supplier[50];
+    char supplier[50];      // empty for sales
     int  quantity;
     char date[30];          // YYYY-MM-DD HH:MM:SS
 } PurchaseTransaction;
@@ -236,8 +258,10 @@ typedef struct {            // transactions.dat
 | **Bitmask menus** | Each menu item stores allowed roles as bits | Adding a role means editing a table, not logic |
 | **Smart search** | `containsIgnoreCase()` lowercases while comparing | "RICE" finds "Rice 5kg" |
 | **Dynamic array** | Transactions load into a list that starts at 16 and doubles with `realloc()` | No fixed upper limit |
-| **Sequential IDs** | New transaction ID is the highest existing ID plus one | Unique even after restart |
-| **Overflow guard** | Checks `qty > INT_MAX - current` before adding stock | Prevents integer overflow |
+| **Sequential IDs** | New transaction ID is the highest existing ID plus one (Stock Out also guards against `INT_MAX`) | Unique even after restart |
+| **Overflow guard** | Stock In checks `qty > INT_MAX - current` before adding stock | Prevents integer overflow |
+| **Oversell guard** | Stock Out rejects a quantity above available stock | Stock can never go negative |
+| **Supplier lookup** | View Products looks up each supplier ID to show the supplier name | Readable list; shows "Unknown" if the supplier was deleted |
 | **Safe file reads** | Read helpers return 1 (ok), 0 (end), -1 (error) | Corrupt files are reported, not ignored |
 
 **Safe update and delete flow**
@@ -269,8 +293,9 @@ flowchart LR
 |---|---|---|
 | Menu choice | Must be a valid option | "Wrong Entry!! Please re-enter correct option" |
 | IDs | Numeric and above 0, no duplicates | "Invalid product ID." / "Product ID already exists." |
-| Name, phone | Not empty | "Product name cannot be empty." |
-| Quantity | Whole number 0 or more (Stock In/Out: above 0; Stock Out cannot exceed current stock) | "Invalid quantity." |
+| Name, phone, supplier name | Not empty | "Product name cannot be empty." |
+| Quantity | Whole number 0 or more when adding a product; above 0 for Stock In and Stock Out | "Quantity must be a positive number." |
+| Stock Out quantity | Cannot exceed available stock | "Insufficient stock. Available quantity: N" |
 | Prices | Finite number above 0 | "Purchase price must be positive." |
 | Supplier on product | Must exist, or `0` to skip | "Supplier ID not found." |
 | Delete | Needs `y` / `Y` | "Deletion cancelled." |
@@ -280,12 +305,12 @@ flowchart LR
 
 ## Proposal vs Final
 
-![Done](https://img.shields.io/badge/8-Implemented-16a34a?style=for-the-badge) ![Changed](https://img.shields.io/badge/2-Changed-d97706?style=for-the-badge) ![Pending](https://img.shields.io/badge/0-Pending-16a34a?style=for-the-badge)
+![Done](https://img.shields.io/badge/6-Implemented-16a34a?style=for-the-badge) ![Changed](https://img.shields.io/badge/4-Implemented_with_changes-d97706?style=for-the-badge) ![Pending](https://img.shields.io/badge/0-Pending-16a34a?style=for-the-badge)
 
 ```mermaid
 pie showData title Functional requirements (10)
-    "Implemented" : 8
-    "Implemented with changes" : 2
+    "Implemented" : 6
+    "Implemented with changes" : 4
     "Pending" : 0
 ```
 
@@ -293,12 +318,12 @@ pie showData title Functional requirements (10)
 |---|---|---|
 | FR-1 | Login, roles, exit after 3 failures | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
 | FR-2 | Product add, update, delete | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
-| FR-3 | View products with low-stock flag | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
+| FR-3 | View products with low-stock flag (supplier name added) | ![Done](https://img.shields.io/badge/-DONE_+-16a34a?style=flat-square) |
 | FR-4 | Search (price search added) | ![Done](https://img.shields.io/badge/-DONE_+-16a34a?style=flat-square) |
-| FR-5 | Stock In (supplier typed as a name) | ![Changed](https://img.shields.io/badge/-CHANGED-d97706?style=flat-square) |
-| FR-6 | Stock Out / sales | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
+| FR-5 | Stock In (supplier typed as a name; Staff also allowed) | ![Changed](https://img.shields.io/badge/-CHANGED-d97706?style=flat-square) |
+| FR-6 | Stock Out (sale total shown on screen, not stored) | ![Changed](https://img.shields.io/badge/-CHANGED-d97706?style=flat-square) |
 | FR-7 | Supplier management | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
-| FR-8 | Transaction history (purchases and sales) | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
+| FR-8 | Transaction history (no product ID, unit price or total in record) | ![Changed](https://img.shields.io/badge/-CHANGED-d97706?style=flat-square) |
 | FR-9 | Reports (configurable, margin added) | ![Done](https://img.shields.io/badge/-DONE_+-16a34a?style=flat-square) |
 | FR-10 | Persistence (read/write on demand) | ![Changed](https://img.shields.io/badge/-CHANGED-d97706?style=flat-square) |
 
@@ -309,37 +334,41 @@ pie showData title Functional requirements (10)
 | Data loading | Load into arrays at start-up | Read and write files on demand |
 | Data folder | `data/` folder | Working folder |
 | Transaction record | Product ID, unit price, total | Product name, supplier name, quantity |
+| Sale total | Logged with the sale | Displayed on screen only |
 | Date format | `DD-MM-YYYY HH:MM` | `YYYY-MM-DD HH:MM:SS` |
+| Stock In access | Admin only | Admin and Staff |
 | Menu | 8 options | 9 options (added Transactions menu) |
 | Portability | Windows, Linux, macOS | Windows only |
 
 ### What we added beyond the proposal
 
-![Search](https://img.shields.io/badge/Price_search-0284c7?style=flat-square) ![Menu](https://img.shields.io/badge/Transactions_menu-7c3aed?style=flat-square) ![Margin](https://img.shields.io/badge/Retail_value_and_margin-0d9488?style=flat-square) ![Threshold](https://img.shields.io/badge/Custom_thresholds-d97706?style=flat-square) ![Supplier](https://img.shields.io/badge/Supplier_ID_validation-4f46e5?style=flat-square) ![Overflow](https://img.shields.io/badge/Overflow_checks-e11d48?style=flat-square)
+![Search](https://img.shields.io/badge/Price_search-0284c7?style=flat-square) ![Menu](https://img.shields.io/badge/Transactions_menu-7c3aed?style=flat-square) ![Margin](https://img.shields.io/badge/Retail_value_and_margin-0d9488?style=flat-square) ![Threshold](https://img.shields.io/badge/Custom_thresholds-d97706?style=flat-square) ![Supplier](https://img.shields.io/badge/Supplier_ID_validation-4f46e5?style=flat-square) ![Name](https://img.shields.io/badge/Supplier_name_in_product_list-0891b2?style=flat-square) ![Overflow](https://img.shields.io/badge/Overflow_checks-e11d48?style=flat-square)
 
 ---
 
 ## Limitations and Next Steps
 
-> Stock Out reduces inventory and logs `SALE` transactions. The sale total is displayed but is not saved because the transaction record does not include prices or totals.
+> Stock Out reduces inventory and logs `SALE` transactions. The sale total is displayed but is not saved, because the transaction record has no price or total field.
 
 | Known limitation | Impact |
 |---|---|
 | Windows-only (`windows.h`, `conio.h`) | Will not build on Linux or macOS |
 | Hard-coded plain-text passwords, shown as a hint on login | Fine for a demo, not for real use |
-| Transactions store names, not IDs, and have no price or total | Renames are not reflected in old records |
-| Manual quantity edits are not logged | Gap in the audit trail |
-| Deleting a supplier does not check linked products | Products may point to a missing supplier |
+| Transactions store names, not IDs, and have no price or total | Renames are not reflected in old records; sale value cannot be reported later |
+| Manual quantity edits (Update Product) are not logged | Gap in the audit trail |
+| Deleting a supplier does not check linked products | Products may point to a missing supplier (shown as "Unknown") |
+| Stock is updated before the transaction is written | If the log write fails, the user is warned, but the log entry is missing |
 | Menus call each other recursively | Call stack grows in long sessions |
 
 ```mermaid
 flowchart LR
-    A[1. Add product ID,<br/>price, total to transactions] --> B[2. Protect suppliers<br/>still in use]
-    B --> C[3. Hash passwords]
-    C --> D[4. Make code portable<br/>and loop-based]
+    A[1. Add product ID,<br/>unit price, total to transactions] --> B[2. Protect suppliers<br/>still in use]
+    B --> C[3. Log manual<br/>quantity edits]
+    C --> D[4. Hash passwords]
+    D --> E[5. Make code portable<br/>and loop-based]
 
     classDef n fill:#0d9488,stroke:#115e59,color:#fff
-    class A,B,C,D n
+    class A,B,C,D,E n
 ```
 
 ---
@@ -355,7 +384,7 @@ ims.exe
 
 Run it from the folder where the `.dat` files should be created.
 
-**Quick demo (admin):** add a supplier, add a product, Stock In, View Products, then check Transactions and Reports.
+**Quick demo (admin):** add a supplier, add a product, Stock In, Stock Out, View Products, then check Transactions (All, Purchases, Sales) and Reports.
 
 ---
 
