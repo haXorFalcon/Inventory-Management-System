@@ -130,7 +130,7 @@ static const MenuItem ALL_MENU_ITEMS[] = {
     {"Products",          ACT_PRODUCTS,     (1 << 0)},
     {"View Products",     ACT_VIEW,         (1 << 0) | (1 << 1) | (1 << 2)},
     {"Search Products",   ACT_SEARCH,       (1 << 0) | (1 << 1) | (1 << 2)},
-    {"Stock In",          ACT_STOCK_IN,     (1 << 0)},
+    {"Stock In",          ACT_STOCK_IN,     (1 << 0) | (1 << 1)},
     {"Stock Out",         ACT_STOCK_OUT,    (1 << 0) | (1 << 1)},
     {"Suppliers",         ACT_SUPPLIERS,    (1 << 0)},
     {"Transactions",      ACT_TRANSACTIONS, (1 << 0) | (1 << 2)},
