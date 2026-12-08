@@ -553,6 +553,22 @@ static int findProductById(int id, Product *outProduct)
     return (readResult < 0) ? -1 : 0;
 }
 
+static int promptAddAnother(int row, const char *label)
+{
+    int ch;
+
+    gotoxy(20, row);
+    printf("Add another %s? (Y / N): ", label);
+    while (1)
+    {
+        ch = getch();
+        if (ch == 'y' || ch == 'Y')
+            return 1;
+        if (ch == 'n' || ch == 'N')
+            return 0;
+    }
+}
+
 static int promptExistingSupplierId(int promptRow, int errorRow)
 {
     char supBuf[32];
@@ -808,8 +824,10 @@ void addProduct(int isAdmin)
 
     gotoxy(20, 18);
     printf("Product added successfully.");
-    getch();
-    products(isAdmin);
+    if (promptAddAnother(20, "product"))
+        addProduct(isAdmin);
+    else
+        mainmenu(isAdmin);
 }
 
 void search(int isAdmin)
@@ -1196,16 +1214,16 @@ void view(int isAdmin)
     int row = 4;
 
     system("cls");
-    gotoxy(5, 1);
-    printf("******************** PRODUCT LIST ********************");
-    gotoxy(5, 2);
-    printf("%-8s %-22s %-10s %-10s %-10s %-8s", "ID", "PRODUCT NAME", "QUANTITY",
-           "PURCHASE", "SELLING", "SUPPLIER");
+    gotoxy(2, 1);
+    printf("****************************** PRODUCT LIST ******************************");
+    gotoxy(2, 2);
+    printf("%-6s %-22s %-10s %-10s %-10s %-7s %-24s",
+           "ID", "PRODUCT NAME", "QUANTITY", "PURCHASE", "SELLING", "SUP ID", "SUPPLIER NAME");
 
     fp = fopen("products.dat", "rb");
     if (fp == NULL)
     {
-        gotoxy(5, 5);
+        gotoxy(2, 5);
         printf("No product records found.");
     }
     else
@@ -1213,38 +1231,49 @@ void view(int isAdmin)
         int readResult;
         while ((readResult = readProduct(fp, &product)) == 1)
         {
-            char qtyStr[16], supStr[16];
+            char qtyStr[16], supStr[16], supName[50];
+            Supplier sup;
+
             snprintf(qtyStr, sizeof(qtyStr), "%d%s",
                      product.quantity,
                      (product.quantity <= LOW_STOCK_THRESHOLD) ? " *" : "");
             if (product.supplierId > 0)
+            {
                 snprintf(supStr, sizeof(supStr), "%d", product.supplierId);
+                if (findSupplierById(product.supplierId, &sup) == 1)
+                    snprintf(supName, sizeof(supName), "%s", sup.name);
+                else
+                    snprintf(supName, sizeof(supName), "Unknown");
+            }
             else
+            {
                 snprintf(supStr, sizeof(supStr), "-");
-            gotoxy(5, row++);
-            printf("%-8d %-22s %-10s %-10.2f %-10.2f %-8s",
+                snprintf(supName, sizeof(supName), "-");
+            }
+            gotoxy(2, row++);
+            printf("%-6d %-22.22s %-10s %-10.2f %-10.2f %-7s %-24.24s",
                    product.id, product.name, qtyStr,
-                   product.purchasePrice, product.sellingPrice, supStr);
+                   product.purchasePrice, product.sellingPrice, supStr, supName);
         }
         fclose(fp);
         if (readResult < 0)
         {
-            gotoxy(5, row++);
+            gotoxy(2, row++);
             printf("Invalid products.dat data.");
         }
         if (row == 4)
         {
-            gotoxy(5, 5);
+            gotoxy(2, 5);
             printf("No product records found.");
         }
         else
         {
-            gotoxy(5, ++row);
+            gotoxy(2, ++row);
             printf("(* = low stock, <= %d)", LOW_STOCK_THRESHOLD);
         }
     }
 
-    gotoxy(5, row + 2);
+    gotoxy(2, row + 2);
     printf("Press any key to return to the main menu...");
     getch();
     mainmenu(isAdmin);
@@ -1777,8 +1806,10 @@ void addSupplier(int isAdmin)
 
     gotoxy(20, 17);
     printf("Supplier added successfully.");
-    getch();
-    suppliers(isAdmin);
+    if (promptAddAnother(19, "supplier"))
+        addSupplier(isAdmin);
+    else
+        mainmenu(isAdmin);
 }
 
 void updateSupplier(int isAdmin)
@@ -1941,19 +1972,21 @@ void viewSuppliers(int isAdmin)
 {
     FILE *fp;
     Supplier supplier;
-    int row = 4;
+    int row = 5;
 
     system("cls");
-    gotoxy(3, 1);
-    printf("******************** SUPPLIER LIST ********************");
-    gotoxy(3, 2);
-    printf("%-6s %-20s %-14s %-22s %-20s",
+    gotoxy(2, 1);
+    printf("*********************************** SUPPLIER LIST ***********************************");
+    gotoxy(2, 2);
+    printf("%-6s   %-24s   %-15s   %-26s   %-24s",
            "ID", "NAME", "PHONE", "EMAIL", "ADDRESS");
+    gotoxy(2, 3);
+    for (int i = 0; i < 107; i++) printf("-");
 
     fp = fopen("suppliers.dat", "rb");
     if (fp == NULL)
     {
-        gotoxy(3, 5);
+        gotoxy(2, 5);
         printf("No supplier records found.");
     }
     else
@@ -1961,8 +1994,8 @@ void viewSuppliers(int isAdmin)
         int readResult;
         while ((readResult = readSupplier(fp, &supplier)) == 1)
         {
-            gotoxy(3, row++);
-            printf("%-6d %-20s %-14s %-22s %-20s",
+            gotoxy(2, row++);
+            printf("%-6d   %-24.24s   %-15.15s   %-26.26s   %-24.24s",
                    supplier.id, supplier.name, supplier.phone,
                    supplier.email[0] ? supplier.email : "-",
                    supplier.address[0] ? supplier.address : "-");
@@ -1970,17 +2003,17 @@ void viewSuppliers(int isAdmin)
         fclose(fp);
         if (readResult < 0)
         {
-            gotoxy(3, row++);
+            gotoxy(2, row++);
             printf("Invalid suppliers.dat data.");
         }
-        if (row == 4)
+        if (row == 5)
         {
-            gotoxy(3, 5);
+            gotoxy(2, 5);
             printf("No supplier records found.");
         }
     }
 
-    gotoxy(3, row + 2);
+    gotoxy(2, row + 2);
     printf("Press any key to return to suppliers menu...");
     getch();
     suppliers(isAdmin);
@@ -2039,7 +2072,7 @@ static void displayTransactionsList(const PurchaseTransaction *list, int count,
     gotoxy(3, 1);
     printf("******************** %s ********************", title);
     gotoxy(3, 2);
-    printf("%-6s %-10s %-20s %-18s %-6s %-19s",
+    printf("%-6s   %-10s   %-20s   %-18s   %-6s   %-19s",
            "ID", "TYPE", "PRODUCT", "SUPPLIER/NOTE", "QTY", "DATE/TIME");
 
     for (int i = count - 1; i >= 0; i--)
@@ -2050,7 +2083,7 @@ static void displayTransactionsList(const PurchaseTransaction *list, int count,
             break;
 
         gotoxy(3, row++);
-        printf("%-6d %-10s %-20.20s %-18.18s %-6d %-19s",
+        printf("%-6d   %-10s   %-20.20s   %-18.18s   %-6d   %-19s",
                list[i].id, list[i].type, list[i].productName,
                list[i].supplier[0] ? list[i].supplier : "-",
                list[i].quantity,
