@@ -187,7 +187,10 @@ If nothing matches, the screen shows "Product not found."
 5. If the product ID does not exist, the user can choose **[1] Add a new product** or **[2] Return to menu**.
 
 ### 4.5 Stock Out: Sale (Admin, Staff)
-> ⚠️ **Status: placeholder.** The menu entry and role permissions are in place, but the screen currently only displays "This is stockout" and returns. See [Section 13](#13-known-limitations-and-future-work).
+1. User enters a product ID and a positive quantity.
+2. The current stock is shown; the sale is rejected if the requested quantity exceeds the available stock.
+3. The product quantity is reduced and a `SALE` transaction is appended with an auto-incremented ID and timestamp.
+4. The sale total is shown using the product's selling price. The transaction file does not retain prices or totals.
 
 ### 4.6 Supplier Management (Admin only)
 
@@ -245,7 +248,7 @@ typedef struct {            // Supplier -> suppliers.dat
 
 typedef struct {            // Transaction -> transactions.dat
     int  id;
-    char type[12];          // "PURCHASE" (and "SALE" once Stock Out is built)
+    char type[12];          // "PURCHASE" or "SALE"
     char productName[50];
     char supplier[50];
     int  quantity;
@@ -450,9 +453,9 @@ This section compares the submitted proposal and SRS with the final `main.c`.
 | FR-3 | View all products, flag low stock | ✅ Implemented | `*` flag at quantity ≤ 10 |
 | FR-4 | Search by ID or name | ✅ Implemented + extended | Added search by max and min price |
 | FR-5 | Stock In | 🔄 Implemented, changed | Product selected by ID; supplier entered as **name**; if product is missing, user can add it |
-| FR-6 | Stock Out (sale) | ⏳ **Pending** | Menu and role access exist; logic not yet written |
+| FR-6 | Stock Out (sale) | ✅ Implemented | Positive quantity, insufficient-stock check, stock reduction, `SALE` logging and sale total |
 | FR-7 | Supplier management | ✅ Implemented | Add, update, delete, view |
-| FR-8 | Transaction history (append-only) | 🔄 Partially | Purchases are logged; no sales yet (depends on FR-6) |
+| FR-8 | Transaction history (append-only) | ✅ Implemented | Purchases and sales are logged; transactions are shown newest first |
 | FR-9 | Reports | ✅ Implemented + extended | Threshold and *N* are user-configurable; added retail value and margin |
 | FR-10 | Persistence | 🔄 Implemented, changed | See 11.2 |
 
@@ -509,7 +512,9 @@ Expected behaviour for each proposal test case, based on the current code.
 | TC-04 | Search an ID that does not exist | "Product not found." |
 | TC-05 | Stock In 20 units for a product with 45 | New quantity 65; a `PURCHASE` transaction appears |
 | TC-05 | Stock In with quantity `0` or `-5` | "Quantity must be a positive number." |
-| TC-06 | Stock Out | *Not testable yet. Feature pending* |
+| TC-06 | Stock Out with quantity within available stock | Quantity is reduced; a `SALE` transaction appears; sale total is shown |
+| TC-06 | Stock Out with quantity above available stock | Sale is rejected and quantity remains unchanged |
+| TC-06 | Stock Out with zero/negative quantity | "Quantity must be a positive number." |
 | TC-07 | Add, update, delete a supplier | Each succeeds and shows in View All Suppliers |
 | TC-08 | View transactions | Newest first; no edit option exists |
 | TC-09 | Low-stock report with threshold `5` | Only items with quantity ≤ 5 |
@@ -523,25 +528,23 @@ Expected behaviour for each proposal test case, based on the current code.
 
 | # | Limitation | Impact |
 |---|---|---|
-| 1 | **Stock Out is a placeholder** | Sales cannot be recorded; the "Sales Only" transaction view will always be empty |
-| 2 | Windows-only code | Does not build on Linux or macOS as written |
-| 3 | Hard-coded usernames and passwords (plain text), and a credential hint is shown on the login screen | Fine for a course demo, not for real use |
-| 4 | Transactions store product **name** and supplier **name**, not IDs; no price or total | Renaming a product or supplier does not update old transactions; no money value per transaction |
-| 5 | Updating quantity via Update Product does **not** create a transaction | Manual quantity edits are not in the audit trail |
-| 6 | Deleting a supplier does not check whether products still reference it | A product may point to a supplier ID that no longer exists |
-| 7 | Menus call each other recursively (e.g. a screen calls `mainmenu()` when done) | In very long sessions, the call stack grows; a loop-based design would be safer |
-| 8 | The permission parameter is named `isAdmin` in most functions though it carries the role value | Naming only; behaviour is correct |
-| 9 | Role checks happen through menu visibility only | Acceptable here because the only entry point is the menu |
+| 1 | Windows-only code | Does not build on Linux or macOS as written |
+| 2 | Hard-coded usernames and passwords (plain text), and a credential hint is shown on the login screen | Fine for a course demo, not for real use |
+| 3 | Transactions store product **name** and supplier **name**, not IDs; no price or total | Renaming a product or supplier does not update old transactions; sale totals are displayed but not persisted |
+| 4 | Updating quantity via Update Product does **not** create a transaction | Manual quantity edits are not in the audit trail |
+| 5 | Deleting a supplier does not check whether products still reference it | A product may point to a supplier ID that no longer exists |
+| 6 | Menus call each other recursively (e.g. a screen calls `mainmenu()` when done) | In very long sessions, the call stack grows; a loop-based design would be safer |
+| 7 | The permission parameter is named `isAdmin` in most functions though it carries the role value | Naming only; behaviour is correct |
+| 8 | Role checks happen through menu visibility only | Acceptable here because the only entry point is the menu |
 
 ### 13.2 Planned Improvements
 
-1. **Complete Stock Out** (FR-6): ask for product ID and quantity, refuse if quantity exceeds stock, reduce stock, log a `SALE` transaction and show the total amount.
-2. Extend the transaction record with `productId`, `unitPrice` and `totalAmount`, as in the proposal.
-3. Log a transaction for manual quantity adjustments.
-4. Block (or warn on) deleting a supplier that is still linked to products.
-5. Move credentials to a file with hashed passwords.
-6. Replace Windows-specific calls to make the program portable.
-7. Replace recursive menu calls with a loop-based navigation.
+1. Extend the transaction record with `productId`, `unitPrice` and `totalAmount`, as in the proposal.
+2. Log a transaction for manual quantity adjustments.
+3. Block (or warn on) deleting a supplier that is still linked to products.
+4. Move credentials to a file with hashed passwords.
+5. Replace Windows-specific calls to make the program portable.
+6. Replace recursive menu calls with a loop-based navigation.
 
 ---
 
@@ -583,7 +586,7 @@ Expected behaviour for each proposal test case, based on the current code.
 | `view()` | Lists all products |
 | `search()` | Search by ID, name, max price or min price |
 | `stockin()` | Adds stock and logs a purchase |
-| `stockout()` | **Placeholder** (not yet implemented) |
+| `stockout()` | Reduces stock, records a `SALE`, and displays the sale total |
 | `suppliers()` | Suppliers submenu |
 | `addSupplier()` / `updateSupplier()` / `deleteSupplier()` / `viewSuppliers()` | Supplier CRUD |
 | `transactions()` | Transactions submenu |

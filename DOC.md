@@ -41,7 +41,7 @@
 
 ## At a Glance
 
-| ![roles](https://img.shields.io/badge/3-User_Roles-4f46e5?style=for-the-badge) | ![files](https://img.shields.io/badge/3-Data_Files-0d9488?style=for-the-badge) | ![menu](https://img.shields.io/badge/9-Menu_Options-d97706?style=for-the-badge) | ![fr](https://img.shields.io/badge/6/10-Requirements_Done-16a34a?style=for-the-badge) |
+| ![roles](https://img.shields.io/badge/3-User_Roles-4f46e5?style=for-the-badge) | ![files](https://img.shields.io/badge/3-Data_Files-0d9488?style=for-the-badge) | ![menu](https://img.shields.io/badge/9-Menu_Options-d97706?style=for-the-badge) | ![fr](https://img.shields.io/badge/8/10-Requirements_Done-16a34a?style=for-the-badge) |
 |:---:|:---:|:---:|:---:|
 
 **Contents:** [How it works](#how-it-works) · [Roles](#roles-and-access) · [Features](#features) · [Data](#data-design) · [Techniques](#key-techniques) · [Validation](#validation-and-error-handling) · [Proposal vs Final](#proposal-vs-final) · [Limitations](#limitations-and-next-steps) · [Build & Run](#build-and-run)
@@ -129,9 +129,9 @@ mindmap
 | **View** | Table of all products | Low-stock flag `*` at quantity 10 or less | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
 | **Search** | Find products | By ID, partial name (case-insensitive), maximum price, minimum price | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
 | **Stock In** | Record a shipment | Updates quantity, logs a PURCHASE, overflow-safe; unknown ID offers to add the product | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
-| **Stock Out** | Record a sale | Menu and permissions exist, but the logic is a placeholder | ![Pending](https://img.shields.io/badge/-PENDING-e11d48?style=flat-square) |
+| **Stock Out** | Record a sale | Validates quantity against available stock, reduces stock, logs a SALE and displays the total | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
 | **Suppliers** | Manage supplier records | Add, update, delete, view; name and phone required | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
-| **Transactions** | Stock movement history | Append-only, newest first; views: All, Purchases, Sales | ![Partial](https://img.shields.io/badge/-PARTIAL-d97706?style=flat-square) |
+| **Transactions** | Stock movement history | Append-only, newest first; views: All, Purchases, Sales | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
 | **Reports** | Management insight | Stock value and margin, low stock (custom threshold), latest N transactions | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
 
 **Sample product list screen**
@@ -216,7 +216,7 @@ typedef struct {            // suppliers.dat
 
 typedef struct {            // transactions.dat
     int  id;
-    char type[12];          // "PURCHASE" (and "SALE" once Stock Out is built)
+    char type[12];          // "PURCHASE" or "SALE"
     char productName[50];
     char supplier[50];
     int  quantity;
@@ -270,7 +270,7 @@ flowchart LR
 | Menu choice | Must be a valid option | "Wrong Entry!! Please re-enter correct option" |
 | IDs | Numeric and above 0, no duplicates | "Invalid product ID." / "Product ID already exists." |
 | Name, phone | Not empty | "Product name cannot be empty." |
-| Quantity | Whole number 0 or more (Stock In: above 0) | "Invalid quantity." |
+| Quantity | Whole number 0 or more (Stock In/Out: above 0; Stock Out cannot exceed current stock) | "Invalid quantity." |
 | Prices | Finite number above 0 | "Purchase price must be positive." |
 | Supplier on product | Must exist, or `0` to skip | "Supplier ID not found." |
 | Delete | Needs `y` / `Y` | "Deletion cancelled." |
@@ -280,13 +280,13 @@ flowchart LR
 
 ## Proposal vs Final
 
-![Done](https://img.shields.io/badge/6-Implemented-16a34a?style=for-the-badge) ![Changed](https://img.shields.io/badge/3-Changed-d97706?style=for-the-badge) ![Pending](https://img.shields.io/badge/1-Pending-e11d48?style=for-the-badge)
+![Done](https://img.shields.io/badge/8-Implemented-16a34a?style=for-the-badge) ![Changed](https://img.shields.io/badge/2-Changed-d97706?style=for-the-badge) ![Pending](https://img.shields.io/badge/0-Pending-16a34a?style=for-the-badge)
 
 ```mermaid
 pie showData title Functional requirements (10)
-    "Implemented" : 6
-    "Implemented with changes" : 3
-    "Pending" : 1
+    "Implemented" : 8
+    "Implemented with changes" : 2
+    "Pending" : 0
 ```
 
 | ID | Requirement | Status |
@@ -296,9 +296,9 @@ pie showData title Functional requirements (10)
 | FR-3 | View products with low-stock flag | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
 | FR-4 | Search (price search added) | ![Done](https://img.shields.io/badge/-DONE_+-16a34a?style=flat-square) |
 | FR-5 | Stock In (supplier typed as a name) | ![Changed](https://img.shields.io/badge/-CHANGED-d97706?style=flat-square) |
-| FR-6 | Stock Out / sales | ![Pending](https://img.shields.io/badge/-PENDING-e11d48?style=flat-square) |
+| FR-6 | Stock Out / sales | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
 | FR-7 | Supplier management | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
-| FR-8 | Transaction history (purchases only so far) | ![Partial](https://img.shields.io/badge/-PARTIAL-d97706?style=flat-square) |
+| FR-8 | Transaction history (purchases and sales) | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
 | FR-9 | Reports (configurable, margin added) | ![Done](https://img.shields.io/badge/-DONE_+-16a34a?style=flat-square) |
 | FR-10 | Persistence (read/write on demand) | ![Changed](https://img.shields.io/badge/-CHANGED-d97706?style=flat-square) |
 
@@ -321,7 +321,7 @@ pie showData title Functional requirements (10)
 
 ## Limitations and Next Steps
 
-> ![Warning](https://img.shields.io/badge/-IMPORTANT-e11d48?style=flat-square) **Stock Out is not finished.** The screen only shows a placeholder message, so no sales can be recorded and the Sales transaction view stays empty.
+> Stock Out reduces inventory and logs `SALE` transactions. The sale total is displayed but is not saved because the transaction record does not include prices or totals.
 
 | Known limitation | Impact |
 |---|---|
@@ -334,13 +334,12 @@ pie showData title Functional requirements (10)
 
 ```mermaid
 flowchart LR
-    A[1. Finish Stock Out<br/>and log SALE] --> B[2. Add product ID,<br/>price, total to transactions]
-    B --> C[3. Protect suppliers<br/>still in use]
-    C --> D[4. Hash passwords]
-    D --> E[5. Make code portable<br/>and loop-based]
+    A[1. Add product ID,<br/>price, total to transactions] --> B[2. Protect suppliers<br/>still in use]
+    B --> C[3. Hash passwords]
+    C --> D[4. Make code portable<br/>and loop-based]
 
     classDef n fill:#0d9488,stroke:#115e59,color:#fff
-    class A,B,C,D,E n
+    class A,B,C,D n
 ```
 
 ---

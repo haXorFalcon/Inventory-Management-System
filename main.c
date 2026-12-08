@@ -1427,9 +1427,198 @@ void stockin(int isAdmin)
 }
 void stockout(int isAdmin)
 {
+    FILE *fp;
+    FILE *transactionFile;
+    Product product;
+    PurchaseTransaction transaction;
+    PurchaseTransaction existingTransaction;
+    int productId, stockQuantity, nextTransactionId = 1;
+    int readResult;
+    time_t now;
+    struct tm *timeInfo;
+
     system("cls");
-    printf("This is stockout");
-    printf("\nPress any key to return to the main menu...");
+    gotoxy(20, 3);
+    printf("STOCK OUT");
+    gotoxy(20, 6);
+    printf("Product ID: ");
+    if (scanf("%d", &productId) != 1 || productId <= 0)
+    {
+        int ch;
+        while ((ch = getchar()) != '\n' && ch != EOF) {}
+        gotoxy(20, 9);
+        printf("Invalid product ID.");
+        getch();
+        mainmenu(isAdmin);
+        return;
+    }
+    {
+        int ch;
+        while ((ch = getchar()) != '\n' && ch != EOF) {}
+    }
+
+    fp = fopen("products.dat", "rb");
+    if (fp == NULL)
+    {
+        gotoxy(20, 9);
+        printf(errno == ENOENT ? "No product records found." : "Unable to open products.dat.");
+        getch();
+        mainmenu(isAdmin);
+        return;
+    }
+
+    while ((readResult = readProduct(fp, &product)) == 1)
+    {
+        if (product.id == productId)
+        {
+            gotoxy(20, 8);
+            printf("Product: %s", product.name);
+            gotoxy(20, 9);
+            printf("Available quantity: %d", product.quantity);
+            gotoxy(20, 11);
+            printf("Stock-out quantity: ");
+            if (scanf("%d", &stockQuantity) != 1 || stockQuantity <= 0)
+            {
+                int ch;
+                while ((ch = getchar()) != '\n' && ch != EOF) {}
+                fclose(fp);
+                gotoxy(20, 15);
+                printf("Quantity must be a positive number.");
+                getch();
+                mainmenu(isAdmin);
+                return;
+            }
+            {
+                int ch;
+                while ((ch = getchar()) != '\n' && ch != EOF) {}
+            }
+            if (stockQuantity > product.quantity)
+            {
+                fclose(fp);
+                gotoxy(20, 15);
+                printf("Insufficient stock. Available quantity: %d", product.quantity);
+                getch();
+                mainmenu(isAdmin);
+                return;
+            }
+
+            fclose(fp);
+
+            transactionFile = fopen("transactions.dat", "rb");
+            if (transactionFile != NULL)
+            {
+                while (fread(&existingTransaction, sizeof(PurchaseTransaction), 1, transactionFile) == 1)
+                {
+                    if (existingTransaction.id >= nextTransactionId)
+                    {
+                        if (existingTransaction.id == INT_MAX)
+                        {
+                            fclose(transactionFile);
+                            gotoxy(20, 15);
+                            printf("Unable to create a transaction ID.");
+                            getch();
+                            mainmenu(isAdmin);
+                            return;
+                        }
+                        nextTransactionId = existingTransaction.id + 1;
+                    }
+                }
+                {
+                    int transactionReadError = ferror(transactionFile);
+                    if (fclose(transactionFile) != 0)
+                        transactionReadError = 1;
+                    if (transactionReadError)
+                    {
+                        gotoxy(20, 15);
+                        printf("Unable to read transactions.dat.");
+                        getch();
+                        mainmenu(isAdmin);
+                        return;
+                    }
+                }
+            }
+            else if (errno != ENOENT)
+            {
+                gotoxy(20, 15);
+                printf("Unable to read transactions.dat.");
+                getch();
+                mainmenu(isAdmin);
+                return;
+            }
+
+            product.quantity -= stockQuantity;
+            if (rewriteProduct(productId, &product, 0) != 1)
+            {
+                gotoxy(20, 15);
+                printf("Unable to update product stock.");
+                getch();
+                mainmenu(isAdmin);
+                return;
+            }
+
+            transaction.id = nextTransactionId;
+            strncpy(transaction.type, "SALE", sizeof(transaction.type) - 1);
+            transaction.type[sizeof(transaction.type) - 1] = '\0';
+            strncpy(transaction.productName, product.name, sizeof(transaction.productName) - 1);
+            transaction.productName[sizeof(transaction.productName) - 1] = '\0';
+            transaction.supplier[0] = '\0';
+            transaction.quantity = stockQuantity;
+
+            now = time(NULL);
+            timeInfo = localtime(&now);
+            if (timeInfo != NULL)
+                strftime(transaction.date, sizeof(transaction.date), "%Y-%m-%d %H:%M:%S", timeInfo);
+            else
+                transaction.date[0] = '\0';
+
+            transactionFile = fopen("transactions.dat", "ab");
+            if (transactionFile == NULL)
+            {
+                gotoxy(20, 15);
+                printf("Stock updated, but sale transaction could not be saved.");
+                getch();
+                mainmenu(isAdmin);
+                return;
+            }
+            {
+                int transactionWriteError =
+                    fwrite(&transaction, sizeof(PurchaseTransaction), 1, transactionFile) != 1;
+                if (fclose(transactionFile) != 0)
+                    transactionWriteError = 1;
+                if (transactionWriteError)
+                {
+                    gotoxy(20, 15);
+                    printf("Stock updated, but sale transaction could not be saved.");
+                    getch();
+                    mainmenu(isAdmin);
+                    return;
+                }
+            }
+
+            gotoxy(20, 15);
+            printf("Stock out completed successfully.");
+            gotoxy(20, 16);
+            printf("New quantity: %d", product.quantity);
+            gotoxy(20, 17);
+            printf("Sale total: %.2f", (double)stockQuantity * product.sellingPrice);
+            getch();
+            mainmenu(isAdmin);
+            return;
+        }
+    }
+
+    fclose(fp);
+    if (readResult < 0)
+    {
+        gotoxy(20, 9);
+        printf("Invalid products.dat data.");
+        getch();
+        mainmenu(isAdmin);
+        return;
+    }
+
+    gotoxy(20, 9);
+    printf("Product ID not found.");
     getch();
     mainmenu(isAdmin);
 }
