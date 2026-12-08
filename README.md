@@ -9,7 +9,7 @@
 | **Group** | 02 |
 | **Course Teacher** | Dr. Md Fazla Elahe, Associate Professor & Associate Head |
 | **University** | Department of Software Engineering, Daffodil International University |
-| **Source file** | `main.c` (about 2,200 lines of C) |
+| **Source file** | `main.c` (2,300+ lines of C) |
 | **Proposal submitted** | 10/10/2026 |
 
 ### Team Members
@@ -54,9 +54,9 @@ The **Inventory Management System (IMS)** is a console application written in C 
 | # | Objective | How the program meets it |
 |---|---|---|
 | 1 | Reduce manual errors in stock recording | Every input is validated before it is saved |
-| 2 | Provide accurate, current stock levels | Stock is updated directly in `products.dat` |
-| 3 | Help avoid stockouts and overstocking | Low-stock flag and a Low-Stock report |
-| 4 | Keep a traceable record of inventory movement | Append-only `transactions.dat` with timestamps |
+| 2 | Provide accurate, current stock levels | Stock is updated directly in `products.dat` on every stock in, stock out and edit |
+| 3 | Help avoid stockouts and overstocking | Low-stock flag, a Low-Stock report, and an oversell check on Stock Out |
+| 4 | Keep a traceable record of inventory movement | Append-only `transactions.dat` with PURCHASE and SALE records and timestamps |
 | 5 | Demonstrate core C concepts | Structs, pointers, functions, enums, dynamic memory, binary file I/O |
 
 ### 1.3 Technology
@@ -89,7 +89,7 @@ flowchart TD
     C --> R[Reports]
     C --> E([Close Application])
 
-    P & V & S & SI & SU & T & R --> F[(products.dat / suppliers.dat / transactions.dat)]
+    P & V & S & SI & SO & SU & T & R --> F[(products.dat / suppliers.dat / transactions.dat)]
 ```
 
 ### 2.2 Data Flow
@@ -105,9 +105,9 @@ flowchart TD
 
 | File | Holds | Write style |
 |---|---|---|
-| `products.dat` | All product records | Append on add; safe rewrite on update/delete |
+| `products.dat` | All product records | Append on add; safe rewrite on update, delete, stock in and stock out |
 | `suppliers.dat` | All supplier records | Append on add; safe rewrite on update/delete |
-| `transactions.dat` | Stock movement history | Append only |
+| `transactions.dat` | PURCHASE and SALE history | Append only |
 
 Files are created automatically the first time data is added. No manual setup is required.
 
@@ -130,15 +130,15 @@ The system has three roles. After login, the main menu shows **only the options 
 
 | Menu Option | Administrator | Store Staff | Management |
 |---|:---:|:---:|:---:|
-| Products (add / update / delete) | ✅ | | |
-| View Products | ✅ | ✅ | ✅ |
-| Search Products | ✅ | ✅ | ✅ |
-| Stock In | ✅ | | |
-| Stock Out | ✅ | ✅ | |
-| Suppliers | ✅ | | |
-| Transactions | ✅ | | ✅ |
-| Reports | ✅ | | ✅ |
-| Close Application | ✅ | ✅ | ✅ |
+| Products (add / update / delete) | Yes | - | - |
+| View Products | Yes | Yes | Yes |
+| Search Products | Yes | Yes | Yes |
+| Stock In | Yes | Yes | - |
+| Stock Out | Yes | Yes | - |
+| Suppliers | Yes | - | - |
+| Transactions | Yes | - | Yes |
+| Reports | Yes | - | Yes |
+| Close Application | Yes | Yes | Yes |
 
 ### 3.3 Login Behaviour
 - Username and password are requested; the password is **masked with `*`** while typing, and backspace works.
@@ -157,14 +157,16 @@ The system has three roles. After login, the main menu shows **only the options 
 | **Update** | Changes one field: name, quantity, buy price, sell price or supplier ID | Same validation as Add; ID cannot be changed |
 | **Delete** | Removes a product | Asks for `y/N` confirmation showing name, ID and quantity |
 
+After adding a product, the program asks "Add another product? (Y / N)" so several products can be entered in a row.
+
 ### 4.2 View Products (All roles)
-Shows every product in a table: **ID, Name, Quantity, Purchase price, Selling price, Supplier ID**. Items with quantity **≤ 10** get a `*` low-stock flag.
+Shows every product in a table: **ID, Name, Quantity, Purchase price, Selling price, Supplier ID and Supplier Name**. The supplier name is looked up from `suppliers.dat` ("Unknown" if the supplier no longer exists, `-` if none). Items with quantity **≤ 10** get a `*` low-stock flag.
 
 ```
-******************** PRODUCT LIST ********************
-ID       PRODUCT NAME           QUANTITY   PURCHASE   SELLING    SUPPLIER
-101      Rice 5kg               45         320.00     360.00     1
-102      Cooking Oil 1L         8 *        150.00     175.00     -
+****************************** PRODUCT LIST ******************************
+ID     PRODUCT NAME           QUANTITY   PURCHASE   SELLING    SUP ID  SUPPLIER NAME
+101    Rice 5kg               45         320.00     360.00     1       Fresh Foods Ltd
+102    Cooking Oil 1L         8 *        150.00     175.00     -       -
 (* = low stock, <= 10)
 ```
 
@@ -179,18 +181,18 @@ ID       PRODUCT NAME           QUANTITY   PURCHASE   SELLING    SUPPLIER
 
 If nothing matches, the screen shows "Product not found."
 
-### 4.4 Stock In: New Shipment (Admin only)
-1. Admin enters a product ID. The product name and current quantity are shown.
-2. Admin enters the received quantity (must be positive) and the supplier name.
+### 4.4 Stock In: New Shipment (Admin, Staff)
+1. The user enters a product ID. The product name and current quantity are shown.
+2. The user enters the received quantity (must be positive) and the supplier name (required).
 3. The product quantity is increased, with a check against integer overflow.
 4. A `PURCHASE` transaction is appended with an auto-incremented ID and a timestamp.
-5. If the product ID does not exist, the user can choose **[1] Add a new product** or **[2] Return to menu**.
+5. If the product ID does not exist, the user can choose **[1] Add a new product** or **[2] Return to main menu**.
 
 ### 4.5 Stock Out: Sale (Admin, Staff)
-1. User enters a product ID and a positive quantity.
-2. The current stock is shown; the sale is rejected if the requested quantity exceeds the available stock.
-3. The product quantity is reduced and a `SALE` transaction is appended with an auto-incremented ID and timestamp.
-4. The sale total is shown using the product's selling price. The transaction file does not retain prices or totals.
+1. The user enters a product ID and a positive quantity.
+2. The available stock is shown; the sale is rejected ("Insufficient stock") if the requested quantity exceeds it.
+3. The product quantity is reduced and a `SALE` transaction is appended with an auto-incremented ID and a timestamp. The supplier field is left empty for sales.
+4. The sale total (`quantity × selling price`) is shown on screen. The transaction file does not retain prices or totals.
 
 ### 4.6 Supplier Management (Admin only)
 
@@ -220,6 +222,7 @@ Columns: ID, Type, Product, Supplier/Note, Qty, Date/Time.
 Total Purchase Value   = Σ (quantity × purchasePrice)
 Total Retail Value     = Σ (quantity × sellingPrice)
 Potential Gross Margin = Total Retail Value − Total Purchase Value
+Sale Total (Stock Out) = quantity × sellingPrice   (shown on screen)
 ```
 
 ---
@@ -250,7 +253,7 @@ typedef struct {            // Transaction -> transactions.dat
     int  id;
     char type[12];          // "PURCHASE" or "SALE"
     char productName[50];
-    char supplier[50];
+    char supplier[50];      // empty for sales
     int  quantity;
     char date[30];          // YYYY-MM-DD HH:MM:SS
 } PurchaseTransaction;
@@ -322,7 +325,7 @@ flowchart LR
 | Authentication | `Password`, `authenticateUser`, `getRoleName` |
 | Menu system | `mainmenu`, `roleBit`, plus `ALL_MENU_ITEMS[]` table |
 | File helpers | `readProduct`, `writeProduct`, `readSupplier`, `writeSupplier`, `findProductById`, `findSupplierById`, `rewriteProduct`, `rewriteSupplier`, `productExists`, `loadTransactions` |
-| Utility | `containsIgnoreCase`, `promptExistingSupplierId`, `displayTransactionsList` |
+| Utility | `containsIgnoreCase`, `promptExistingSupplierId`, `promptAddAnother`, `displayTransactionsList` |
 | Product module | `products`, `addProduct`, `updateProduct`, `deleteProduct`, `view`, `search` |
 | Stock module | `stockin`, `stockout` |
 | Supplier module | `suppliers`, `addSupplier`, `updateSupplier`, `deleteSupplier`, `viewSuppliers` |
@@ -334,7 +337,7 @@ flowchart LR
 ## 7. Key Algorithms and Design Decisions
 
 ### 7.1 Safe Update and Delete (temp file + atomic replace)
-Binary files cannot be edited in the middle, so `rewriteProduct()` and `rewriteSupplier()` use this approach:
+Binary files cannot be edited in the middle, so `rewriteProduct()` and `rewriteSupplier()` use this approach. The same function also saves the new quantity after every Stock In and Stock Out.
 
 ```mermaid
 flowchart TD
@@ -362,10 +365,11 @@ Each menu item stores a bitmask of the roles allowed to see it. At login the pro
 `loadTransactions()` reads the transaction file into a dynamic array. The array starts at 16 slots and **doubles with `realloc()`** when full, so there is no fixed upper limit. The list is shown from the end to the start to get "newest first". Memory is released with `free()` after display.
 
 ### 7.5 Sequential Transaction IDs
-On every stock-in, the program scans `transactions.dat`, finds the highest ID, and uses `highest + 1`. IDs are therefore unique and increasing even after a restart.
+On every Stock In and Stock Out, the program scans `transactions.dat`, finds the highest ID, and uses `highest + 1`. IDs are therefore unique and increasing even after a restart. Stock Out also guards against the ID reaching `INT_MAX`.
 
-### 7.6 Overflow Protection
-Before adding stock, the program checks `stockQuantity > INT_MAX - product.quantity` to prevent integer overflow.
+### 7.6 Overflow and Oversell Protection
+- **Stock In:** before adding stock, the program checks `stockQuantity > INT_MAX - product.quantity` to prevent integer overflow.
+- **Stock Out:** the requested quantity is compared with the available stock, so stock can never become negative.
 
 ### 7.7 Robust File Reading
 `readProduct()` and `readSupplier()` return three states: **1** (record read), **0** (end of file) and **-1** (read error / corrupt file). Callers show "Invalid products.dat data." on -1 instead of silently continuing.
@@ -382,8 +386,10 @@ Before adding stock, the program checks `stockQuantity > INT_MAX - product.quant
 | Menu choice | Must be a valid option | "Wrong Entry!! Please re-enter correct option" |
 | IDs | Must be numeric and > 0 | "Invalid product ID." |
 | Duplicate ID | Checked before saving | "Product ID already exists." / "Supplier ID already exists." |
-| Name / Phone | Must not be empty | "Product name cannot be empty." |
-| Quantity | Integer ≥ 0 (Stock In: > 0) | "Invalid quantity." |
+| Name / Phone / Supplier name | Must not be empty | "Product name cannot be empty." |
+| Product quantity | Integer ≥ 0 | "Invalid quantity." |
+| Stock In / Stock Out quantity | Integer > 0 | "Quantity must be a positive number." |
+| Stock Out quantity | Must not exceed available stock | "Insufficient stock. Available quantity: N" |
 | Prices | Finite number > 0 (`isfinite`) | "Purchase price must be positive." |
 | Supplier ID on product | Must exist, or `0` to skip | "Supplier ID not found. Enter a valid ID or 0 to skip." |
 | Delete | Requires `y` / `Y` | "Deletion cancelled." |
@@ -429,9 +435,10 @@ Enter a username and password (for example `admin` / `1234`). The password appea
 | 1 | **Suppliers → Add Supplier** (ID `1`, name, phone) |
 | 2 | **Products → Add Product** (ID `101`, "Rice 5kg", qty 45, buy 320, sell 360, supplier `1`) |
 | 3 | **Stock In** (product `101`, quantity 20, supplier name) |
-| 4 | **View Products** to confirm the new quantity |
-| 5 | **Transactions → View Purchases Only** to see the logged shipment |
-| 6 | **Reports → Total Stock Value** |
+| 4 | **Stock Out** (product `101`, quantity 5); the sale total is displayed |
+| 5 | **View Products** to confirm the new quantity (60) and supplier name |
+| 6 | **Transactions → View All / Purchases / Sales** to see the logged movements |
+| 7 | **Reports → Total Stock Value** |
 
 ### 10.3 Navigation Tips
 - Menus react to a **single key press** (no Enter needed).
@@ -448,16 +455,18 @@ This section compares the submitted proposal and SRS with the final `main.c`.
 
 | ID | Requirement | Status | Notes |
 |---|---|---|---|
-| FR-1 | Login, role-based access, exit after 3 failures | ✅ Implemented | Three roles; password masked |
-| FR-2 | Add / update / delete products with validation | ✅ Implemented | Duplicate IDs rejected; delete needs confirmation |
-| FR-3 | View all products, flag low stock | ✅ Implemented | `*` flag at quantity ≤ 10 |
-| FR-4 | Search by ID or name | ✅ Implemented + extended | Added search by max and min price |
-| FR-5 | Stock In | 🔄 Implemented, changed | Product selected by ID; supplier entered as **name**; if product is missing, user can add it |
-| FR-6 | Stock Out (sale) | ✅ Implemented | Positive quantity, insufficient-stock check, stock reduction, `SALE` logging and sale total |
-| FR-7 | Supplier management | ✅ Implemented | Add, update, delete, view |
-| FR-8 | Transaction history (append-only) | ✅ Implemented | Purchases and sales are logged; transactions are shown newest first |
-| FR-9 | Reports | ✅ Implemented + extended | Threshold and *N* are user-configurable; added retail value and margin |
-| FR-10 | Persistence | 🔄 Implemented, changed | See 11.2 |
+| FR-1 | Login, role-based access, exit after 3 failures | Implemented | Three roles; password masked |
+| FR-2 | Add / update / delete products with validation | Implemented | Duplicate IDs rejected; delete needs confirmation |
+| FR-3 | View all products, flag low stock | Implemented + extended | `*` flag at quantity ≤ 10; supplier name column added |
+| FR-4 | Search by ID or name | Implemented + extended | Added search by max and min price |
+| FR-5 | Stock In | Implemented, changed | Product selected by ID; supplier entered as **name**; Staff may also use it; if product is missing, user can add it |
+| FR-6 | Stock Out (sale) | Implemented, changed | Positive quantity, insufficient-stock check, stock reduction and `SALE` logging; the sale total is shown on screen but **not stored** in the log |
+| FR-7 | Supplier management | Implemented | Add, update, delete, view |
+| FR-8 | Transaction history (append-only) | Implemented, changed | Purchases and sales logged, newest first; the record has no product ID, unit price or total |
+| FR-9 | Reports | Implemented + extended | Threshold and *N* are user-configurable; added retail value and margin |
+| FR-10 | Persistence | Implemented, changed | See 11.2 |
+
+**Summary:** 6 implemented (FR-1, 2, 3, 4, 7, 9), 4 implemented with changes (FR-5, 6, 8, 10), 0 pending.
 
 ### 11.2 What Changed From the Proposal
 
@@ -467,19 +476,23 @@ This section compares the submitted proposal and SRS with the final `main.c`.
 | **Data folder** | Files in a dedicated `data/` folder | Files are created in the program's working folder |
 | **Missing files** | Create an empty file at start-up | Files are created on first write; missing files are handled as "no records" |
 | **Transaction record** | `transId`, `type` (char), `productId`, `quantity`, `unitPrice`, `totalAmount`, `dateTime[20]` | `id`, `type[12]` (text), `productName`, `supplier` (name), `quantity`, `date[30]` |
+| **Sale total** | Logged with the sale | Displayed on screen only |
 | **Date format** | `DD-MM-YYYY HH:MM` | `YYYY-MM-DD HH:MM:SS` |
+| **Stock In access** | Admin only | Admin and Staff |
 | **Update/delete method** | Not specified | Temp-file rewrite with atomic replace (safer) |
 | **Roles** | Admin, Staff, Management | Same three roles, enforced by a menu bitmask |
 | **Menu** | 8 options, with Stock Out and Reports | 9 options: added a dedicated **Transactions** menu |
 | **Portability (NFR-6)** | Windows, Linux, macOS with standard C only | **Windows only** (`windows.h`, `conio.h`, `cls`, `MoveFileExA`) |
 
 ### 11.3 Added Beyond the Proposal
-- Search by **maximum** and **minimum price**
+- Search by **maximum** and **minimum** price
 - Separate **Transactions** menu with All / Purchases / Sales filters
 - **Retail value** and **potential gross margin** in the stock value report
 - Custom **low-stock threshold** and custom *N* for recent transactions
 - **Supplier ID validation** when assigning a supplier to a product
+- **Supplier name** shown in the product list
 - **Prompt to add a new product** directly from Stock In when the ID is unknown
+- "Add another?" prompt after adding a product or supplier
 - Integer-overflow protection and atomic file replacement
 
 ### 11.4 Non-Functional Requirements Status
@@ -487,13 +500,13 @@ This section compares the submitted proposal and SRS with the final `main.c`.
 | ID | Requirement | Status |
 |---|---|---|
 | NFR-1 | Performance (5,000 products < 1 s) | Expected to be met, since operations are single sequential file scans. Formal timing test not done |
-| NFR-2 | Reliability, no crash on invalid input | ✅ Every file call and input is checked |
-| NFR-3 | Security | 🔄 Password hidden while typing; **credentials are hard-coded** and no `data/` folder |
-| NFR-4 | Usability | ✅ Numbered, framed menus with clear messages |
-| NFR-5 | Maintainability | ✅ One function per task, table-driven menu, comments |
-| NFR-6 | Portability | ❌ Windows only |
-| NFR-7 | Data integrity | ✅ Unique IDs, validation, non-negative quantity |
-| NFR-8 | Capacity | ✅ No hard limit in code; file-based, transactions use a growing array |
+| NFR-2 | Reliability, no crash on invalid input | Met: every file call and input is checked |
+| NFR-3 | Security | Partly met: password hidden while typing; **credentials are hard-coded** and there is no `data/` folder |
+| NFR-4 | Usability | Met: numbered, framed menus with clear messages |
+| NFR-5 | Maintainability | Met: one function per task, table-driven menu |
+| NFR-6 | Portability | Not met: Windows only |
+| NFR-7 | Data integrity | Met: unique IDs, validation, stock never negative |
+| NFR-8 | Capacity | Met: no hard limit in code; file-based, transactions use a growing array |
 
 ---
 
@@ -505,6 +518,7 @@ Expected behaviour for each proposal test case, based on the current code.
 |---|---|---|
 | TC-01 | Log in with wrong credentials 3 times | Message "Three failed attempts. Exiting application." and program closes |
 | TC-01 | Log in as `manager` | Menu shows only View, Search, Transactions, Reports, Close |
+| TC-01 | Log in as `staff` | Menu shows View, Search, Stock In, Stock Out, Close |
 | TC-02 | Add a product with an existing ID | "Product ID already exists." |
 | TC-02 | Add a product with price `0` or negative | "Purchase price must be positive." |
 | TC-03 | View products when some have quantity ≤ 10 | Those rows show `*` |
@@ -512,11 +526,12 @@ Expected behaviour for each proposal test case, based on the current code.
 | TC-04 | Search an ID that does not exist | "Product not found." |
 | TC-05 | Stock In 20 units for a product with 45 | New quantity 65; a `PURCHASE` transaction appears |
 | TC-05 | Stock In with quantity `0` or `-5` | "Quantity must be a positive number." |
+| TC-05 | Stock In with an unknown product ID | Offers to add a new product or return to the menu |
 | TC-06 | Stock Out with quantity within available stock | Quantity is reduced; a `SALE` transaction appears; sale total is shown |
-| TC-06 | Stock Out with quantity above available stock | Sale is rejected and quantity remains unchanged |
+| TC-06 | Stock Out with quantity above available stock | "Insufficient stock"; quantity remains unchanged |
 | TC-06 | Stock Out with zero/negative quantity | "Quantity must be a positive number." |
 | TC-07 | Add, update, delete a supplier | Each succeeds and shows in View All Suppliers |
-| TC-08 | View transactions | Newest first; no edit option exists |
+| TC-08 | View transactions (All, Purchases, Sales) | Newest first; each filter shows only its type; no edit option exists |
 | TC-09 | Low-stock report with threshold `5` | Only items with quantity ≤ 5 |
 | TC-10 | Close and reopen the program | All products, suppliers and transactions are still present |
 
@@ -532,10 +547,11 @@ Expected behaviour for each proposal test case, based on the current code.
 | 2 | Hard-coded usernames and passwords (plain text), and a credential hint is shown on the login screen | Fine for a course demo, not for real use |
 | 3 | Transactions store product **name** and supplier **name**, not IDs; no price or total | Renaming a product or supplier does not update old transactions; sale totals are displayed but not persisted |
 | 4 | Updating quantity via Update Product does **not** create a transaction | Manual quantity edits are not in the audit trail |
-| 5 | Deleting a supplier does not check whether products still reference it | A product may point to a supplier ID that no longer exists |
-| 6 | Menus call each other recursively (e.g. a screen calls `mainmenu()` when done) | In very long sessions, the call stack grows; a loop-based design would be safer |
-| 7 | The permission parameter is named `isAdmin` in most functions though it carries the role value | Naming only; behaviour is correct |
-| 8 | Role checks happen through menu visibility only | Acceptable here because the only entry point is the menu |
+| 5 | Deleting a supplier does not check whether products still reference it | A product may point to a supplier ID that no longer exists (shown as "Unknown") |
+| 6 | Stock is saved before the transaction is written | If writing the log fails, the user is warned, but the movement is missing from history |
+| 7 | Menus call each other recursively (e.g. a screen calls `mainmenu()` when done) | In very long sessions, the call stack grows; a loop-based design would be safer |
+| 8 | The permission parameter is named `isAdmin` in most functions though it carries the role value | Naming only; behaviour is correct |
+| 9 | Role checks happen through menu visibility only | Acceptable here because the only entry point is the menu |
 
 ### 13.2 Planned Improvements
 
@@ -583,10 +599,10 @@ Expected behaviour for each proposal test case, based on the current code.
 | `addProduct()` | Validates and appends a new product |
 | `updateProduct()` | Edits one field of a product |
 | `deleteProduct()` | Deletes a product after confirmation |
-| `view()` | Lists all products |
+| `view()` | Lists all products with supplier ID and supplier name |
 | `search()` | Search by ID, name, max price or min price |
-| `stockin()` | Adds stock and logs a purchase |
-| `stockout()` | Reduces stock, records a `SALE`, and displays the sale total |
+| `stockin()` | Adds stock and logs a `PURCHASE` |
+| `stockout()` | Reduces stock, logs a `SALE`, and displays the sale total |
 | `suppliers()` | Suppliers submenu |
 | `addSupplier()` / `updateSupplier()` / `deleteSupplier()` / `viewSuppliers()` | Supplier CRUD |
 | `transactions()` | Transactions submenu |
@@ -600,9 +616,8 @@ Expected behaviour for each proposal test case, based on the current code.
 | `readProduct()` / `writeProduct()` | Read/write one `Product` record |
 | `readSupplier()` / `writeSupplier()` | Read/write one `Supplier` record |
 | `findProductById()` / `findSupplierById()` | Look up a record by ID |
-| `rewriteProduct()` / `rewriteSupplier()` | Safe update/delete using a temp file |
+| `rewriteProduct()` / `rewriteSupplier()` | Safe update/delete (and stock change) using a temp file |
 | `productExists()` | Checks for a duplicate product ID |
 | `promptExistingSupplierId()` | Asks for a supplier ID until a valid one (or `0`) is given |
+| `promptAddAnother()` | Asks Y/N whether to add another product or supplier |
 | `containsIgnoreCase()` | Case-insensitive substring search |
-
----
