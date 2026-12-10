@@ -320,10 +320,10 @@ pie showData title Functional requirements (10)
 | FR-2 | Product add, update, delete | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
 | FR-3 | View products with low-stock flag (supplier name added) | ![Done](https://img.shields.io/badge/-DONE_+-16a34a?style=flat-square) |
 | FR-4 | Search (price search added) | ![Done](https://img.shields.io/badge/-DONE_+-16a34a?style=flat-square) |
-| FR-5 | Stock In (supplier typed as a name; Staff also allowed) | ![Changed](https://img.shields.io/badge/-CHANGED-d97706?style=flat-square) |
-| FR-6 | Stock Out (sale total shown on screen, not stored) | ![Changed](https://img.shields.io/badge/-CHANGED-d97706?style=flat-square) |
+| FR-5 | Stock In (supplier typed as a name; Staff also allowed) | ![Done](https://img.shields.io/badge/-DONE_+-16a34a?style=flat-square) |
+| FR-6 | Stock Out (sale total shown on screen, not stored) | ![Done](https://img.shields.io/badge/-DONE_+-16a34a?style=flat-square) |
 | FR-7 | Supplier management | ![Done](https://img.shields.io/badge/-DONE-16a34a?style=flat-square) |
-| FR-8 | Transaction history (no product ID, unit price or total in record) | ![Changed](https://img.shields.io/badge/-CHANGED-d97706?style=flat-square) |
+| FR-8 | Transaction history (no product ID, unit price or total in record) | ![Done](https://img.shields.io/badge/-DONE_+-16a34a?style=flat-square) |
 | FR-9 | Reports (configurable, margin added) | ![Done](https://img.shields.io/badge/-DONE_+-16a34a?style=flat-square) |
 | FR-10 | Persistence (read/write on demand) | ![Changed](https://img.shields.io/badge/-CHANGED-d97706?style=flat-square) |
 
